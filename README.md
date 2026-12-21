@@ -1,4 +1,4 @@
-# ops-query
+# vcf-ops-promql
 
 `opsql`: the Prometheus PromQL engine on top of the VCF Operations REST API (`/suite-api`).
 
