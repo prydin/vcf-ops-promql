@@ -14,18 +14,22 @@ import (
 	"github.com/prydin/ops-query/internal/ops"
 )
 
-// Labels on every series.
+// Labels that are not properties. The first five are on every series.
 const (
 	labelResourceID   = "resource_id"
 	labelResourceName = "name"
 	labelAdapterKind  = "adapter_kind"
 	labelResourceKind = "resource_kind"
 	labelState        = "state"
+	labelHealth       = "health"   // only when the query mentions it
+	labelInstance     = "instance" // only on series of a stat key with instances
 )
 
 const stateStarted = "started"
 
-// states maps the state label to the Ops resource state.
+// states maps the state label to the Ops resource state. NONE is left out: Ops
+// returns no resources for it and rejects it next to other states. UNKNOWN on
+// its own returns every resource, so it relies on the local check.
 var states = map[string]string{
 	"stopped":           "STOPPED",
 	"starting":          "STARTING",
@@ -37,20 +41,31 @@ var states = map[string]string{
 	"maintained_manual": "MAINTAINED_MANUAL",
 	"removing":          "REMOVING",
 	"deleted":           "NOT_EXISTING",
-	"none":              "NONE",
 	"unknown":           "UNKNOWN",
 }
 
-// reserved are labels planned for later. Treating them as property names would
-// quietly return nothing.
-var reserved = []string{"health", "status", "instance"}
+var healths = []string{"GREEN", "YELLOW", "ORANGE", "RED", "GREY"}
+
+// ownLabels never come from properties.
+var ownLabels = []string{labels.MetricName, labelResourceID, labelResourceName, labelAdapterKind, labelResourceKind, labelState, labelHealth, labelInstance}
+
+// unavailable are labels planned for later. Treating them as property names
+// would quietly return nothing.
+func unavailable(name string) bool {
+	return name == "status" || strings.HasPrefix(name, "tag:") || strings.HasPrefix(name, "__")
+}
+
+func isProperty(name string) bool { return !slices.Contains(ownLabels, name) && !unavailable(name) }
 
 // plan is a compiled selector. Query narrows the candidates in Ops, and every
 // matcher is then checked again on what comes back, because Ops ignores case.
 type plan struct {
+	// StatKey is set if the metric name is given with =.
 	StatKey string
 	Query   ops.ResourceQuery
-	// Resource and Property are the matchers to check locally.
+	// The matchers to check locally, by what is needed to check them.
+	Name     []*labels.Matcher
+	Instance []*labels.Matcher
 	Resource []*labels.Matcher
 	Property []*labels.Matcher
 	// Nothing means that the matchers contradict each other.
@@ -61,17 +76,19 @@ type plan struct {
 
 func compile(ms []*labels.Matcher) (*plan, error) {
 	p := &plan{}
-	var names, stateMs []*labels.Matcher
+	var names, stateMs, healthMs []*labels.Matcher
 	for _, m := range ms {
 		switch m.Name {
 		case labels.MetricName:
-			if m.Type != labels.MatchEqual || m.Value == "" {
-				return nil, fmt.Errorf("unsupported matcher %s: the metric name must be given with =", m)
+			p.Name = append(p.Name, m)
+			if m.Type == labels.MatchEqual {
+				p.StatKey = m.Value
+				// Every series has a metric name.
+				p.Nothing = p.Nothing || m.Value == ""
 			}
-			if p.StatKey != "" && p.StatKey != m.Value {
-				p.Nothing = true
-			}
-			p.StatKey = m.Value
+			continue
+		case labelInstance:
+			p.Instance = append(p.Instance, m)
 			continue
 		case labelResourceKind:
 			p.Query.ResourceKind = p.narrow(p.Query.ResourceKind, m)
@@ -83,20 +100,19 @@ func compile(ms []*labels.Matcher) (*plan, error) {
 			names = append(names, m)
 		case labelState:
 			stateMs = append(stateMs, m)
+		case labelHealth:
+			healthMs = append(healthMs, m)
 		default:
-			if slices.Contains(reserved, m.Name) || strings.HasPrefix(m.Name, "tag:") || strings.HasPrefix(m.Name, "__") {
+			if unavailable(m.Name) {
 				return nil, fmt.Errorf("unsupported matcher %s: the label %s is not available yet", m, m.Name)
-			}
-			if m.Type != labels.MatchEqual {
-				return nil, fmt.Errorf("unsupported matcher %s: properties can only be matched with = for now", m)
 			}
 			p.Property = append(p.Property, m)
 			continue
 		}
 		p.Resource = append(p.Resource, m)
 	}
-	if p.StatKey == "" {
-		return nil, fmt.Errorf("the selector needs a metric name, e.g. {\"cpu|usage_average\"}")
+	if p.StatKey != "" && !matchAll(p.Name, func(string) string { return p.StatKey }) {
+		p.Nothing = true
 	}
 	// Ops answers a malformed id with an error, but to PromQL it just does not match.
 	if ids := p.Query.ResourceID; len(ids) > 0 {
@@ -104,6 +120,7 @@ func compile(ms []*labels.Matcher) (*plan, error) {
 		p.Nothing = p.Nothing || len(p.Query.ResourceID) == 0
 	}
 	p.compileState(stateMs)
+	p.compileHealth(healthMs)
 	if re := nameRegex(names); re != "" {
 		p.Query.Regex = []string{re}
 	}
@@ -157,33 +174,76 @@ func (p *plan) compileState(ms []*labels.Matcher) {
 	}
 }
 
-// compileProperties pushes down what one flat AND or OR group can express.
-func (p *plan) compileProperties() {
-	eq := func(m *labels.Matcher) ops.Condition {
-		return ops.Condition{Key: m.Name, Operator: "EQ", StringValue: &m.Value}
+// compileHealth leaves the check to us when the selector asks for resources
+// that are not started, because Ops hides those as soon as health is given.
+func (p *plan) compileHealth(ms []*labels.Matcher) {
+	if len(ms) == 0 {
+		return
 	}
-	var text []ops.Condition
-	var number *ops.Conditions
+	var match []string
+	for _, h := range healths {
+		if matchAll(ms, func(string) string { return h }) {
+			match = append(match, h)
+		}
+	}
+	if len(match) == 0 {
+		p.Nothing = true
+	}
+	if !p.Unstarted {
+		p.Query.ResourceHealth = match
+	}
+}
+
+// maxOr is the longest list of alternatives to send. Ops took 1,000 in tests.
+const maxOr = 1000
+
+// compileProperties pushes down what one flat AND or OR group can express.
+// Whatever is sent must never exclude a resource that PromQL would keep, so
+// there is no NOT_EQ, which ignores case, and no CONTAINS, which never matches
+// numbers.
+func (p *plan) compileProperties() {
+	var exact, exist []ops.Condition
+	var either *ops.Conditions
 	for _, m := range p.Property {
-		if m.Value == "" {
+		if m.Matches("") {
 			continue // also matches a missing property
 		}
-		f, err := strconv.ParseFloat(m.Value, 64)
-		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
-			text = append(text, eq(m))
+		var vals []string
+		switch m.Type {
+		case labels.MatchEqual:
+			vals = []string{m.Value}
+		case labels.MatchRegexp:
+			vals = m.SetMatches()
+		}
+		var eq []ops.Condition
+		for _, v := range vals {
+			eq = append(eq, equals(m.Name, v)...)
+		}
+		if len(eq) == 1 {
+			exact = append(exact, eq[0])
 			continue
 		}
-		// The property may hold text or a number, and Ops compares by type.
-		number = &ops.Conditions{Conjunction: "OR", Conditions: []ops.Condition{
-			eq(m), {Key: m.Name, Operator: "EQ", DoubleValue: &f},
-		}}
+		exist = append(exist, ops.Condition{Key: m.Name, Operator: "EXISTS"})
+		if len(eq) > 1 && len(eq) <= maxOr && either == nil {
+			either = &ops.Conditions{Conjunction: "OR", Conditions: eq}
+		}
 	}
 	switch {
-	case len(text) > 0:
-		p.Query.PropertyConditions = &ops.Conditions{Conjunction: "AND", Conditions: text}
-	case number != nil:
-		p.Query.PropertyConditions = number
+	case len(exact) == 0 && either != nil:
+		p.Query.PropertyConditions = either
+	case len(exact)+len(exist) > 0:
+		p.Query.PropertyConditions = &ops.Conditions{Conjunction: "AND", Conditions: append(exact, exist...)}
 	}
+}
+
+// equals returns the conditions for one value. The property may hold text or a
+// number, and Ops compares by type.
+func equals(key, v string) []ops.Condition {
+	c := []ops.Condition{{Key: key, Operator: "EQ", StringValue: &v}}
+	if f, err := strconv.ParseFloat(v, 64); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) {
+		c = append(c, ops.Condition{Key: key, Operator: "EQ", DoubleValue: &f})
+	}
+	return c
 }
 
 // nameRegex puts all name matchers in one regex, since Ops reads only one. Ops

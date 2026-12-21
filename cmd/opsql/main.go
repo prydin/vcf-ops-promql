@@ -56,7 +56,9 @@ func run(log *slog.Logger) error {
 	}
 
 	client := ops.NewClient(ops.Config{Host: *host, Insecure: *insecure, Token: token, Concurrency: *concurrency})
+	p := parser.NewParser(parser.Options{})
 	a := &api.API{
+		Parser: p,
 		Engine: promql.NewEngine(promql.EngineOpts{
 			Logger:               log,
 			MaxSamples:           *maxSamples,
@@ -64,7 +66,7 @@ func run(log *slog.Logger) error {
 			LookbackDelta:        *lookback,
 			EnableAtModifier:     true,
 			EnableNegativeOffset: true,
-			Parser:               parser.NewParser(parser.Options{}),
+			Parser:               p,
 		}),
 		Storage: &storage.Queryable{Client: client, MaxResources: *maxResources},
 		Log:     log,

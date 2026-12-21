@@ -16,7 +16,7 @@ import (
 	"github.com/prometheus/common/model"
 	"github.com/prometheus/prometheus/promql"
 	"github.com/prometheus/prometheus/promql/parser"
-	"github.com/prometheus/prometheus/storage"
+	"github.com/prydin/ops-query/internal/storage"
 )
 
 // compatVersion is the Prometheus release whose engine is built in. Grafana
@@ -29,7 +29,8 @@ const maxPoints = 11000
 // API answers queries with an engine and a storage.
 type API struct {
 	Engine  *promql.Engine
-	Storage storage.Queryable
+	Parser  parser.Parser
+	Storage *storage.Queryable
 	Log     *slog.Logger
 	Now     func() time.Time
 }
@@ -40,7 +41,11 @@ func (a *API) Handler() http.Handler {
 	for _, m := range []string{"GET", "POST"} {
 		mux.HandleFunc(m+" /api/v1/query", a.query)
 		mux.HandleFunc(m+" /api/v1/query_range", a.queryRange)
+		mux.HandleFunc(m+" /api/v1/labels", a.labelNames)
+		mux.HandleFunc(m+" /api/v1/series", a.series)
 	}
+	mux.HandleFunc("GET /api/v1/label/{name}/values", a.labelValues)
+	mux.HandleFunc("GET /api/v1/metadata", a.metadata)
 	mux.HandleFunc("GET /api/v1/status/buildinfo", func(w http.ResponseWriter, _ *http.Request) {
 		a.reply(w, http.StatusOK, response{Status: "success", Data: map[string]string{
 			"version": compatVersion, "revision": "opsql", "branch": "", "buildUser": "", "buildDate": "", "goVersion": runtime.Version(),
@@ -134,6 +139,12 @@ func (a *API) run(w http.ResponseWriter, r *http.Request, prepare func(context.C
 			return
 		}
 	}
+	expr, err := a.Parser.ParseExpr(r.FormValue("query"))
+	if err != nil {
+		a.fail(w, http.StatusBadRequest, "bad_data", err)
+		return
+	}
+	ctx = storage.WithReferencedLabels(ctx, expr)
 	started := time.Now()
 	q, err := prepare(ctx, promql.NewPrometheusQueryOpts(false, lookback, nil))
 	if err != nil {

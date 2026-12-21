@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -61,7 +62,7 @@ func TestRawStatsBatches(t *testing.T) {
 		mu.Unlock()
 		var v []string
 		for _, id := range ids {
-			v = append(v, fmt.Sprintf(`{"resourceId":%q,"stat-list":{"stat":[{"timestamps":[1],"statKey":{"key":"k"},"data":[2]}]}}`, id))
+			v = append(v, fmt.Sprintf(`{"resourceId":%q,"stat-list":{"stat":[{"timestamps":[1],"statKey":{"key":"k"},"data":[2]},{"timestamps":[1],"statKey":{"key":"text"},"values":["ok"]},{"timestamps":[1],"statKey":{"key":"inf"},"data":["Infinity"]}]}}`, id))
 		}
 		fmt.Fprintf(w, `{"values":[%s]}`, strings.Join(v, ","))
 	})
@@ -69,13 +70,16 @@ func TestRawStatsBatches(t *testing.T) {
 	for i := range 2500 {
 		ids = append(ids, fmt.Sprint(i))
 	}
-	got, err := c.RawStats(context.Background(), ids, "k", time.UnixMilli(0), time.UnixMilli(9))
+	got, err := c.RawStats(context.Background(), ids, []string{"k"}, time.UnixMilli(0), time.UnixMilli(9))
 	if err != nil {
 		t.Fatal(err)
 	}
 	slices.Sort(sizes)
-	if !slices.Equal(sizes, []int{500, 1000, 1000}) || len(got) != 2500 {
+	if !slices.Equal(sizes, []int{500, 1000, 1000}) || len(got) != 5000 {
 		t.Errorf("batches %v, %d series", sizes, len(got))
+	}
+	if got[0].Data[0] != 2 || !math.IsInf(got[1].Data[0], 1) {
+		t.Errorf("samples %v %v", got[0], got[1])
 	}
 }
 

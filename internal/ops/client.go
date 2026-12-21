@@ -10,9 +10,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
-
-	"golang.org/x/sync/errgroup"
 )
 
 const (
@@ -86,6 +83,14 @@ func (c *Client) post(ctx context.Context, path string, in, out any) error {
 	if err != nil {
 		return err
 	}
+	return c.do(ctx, http.MethodPost, path, body, out)
+}
+
+func (c *Client) get(ctx context.Context, path string, out any) error {
+	return c.do(ctx, http.MethodGet, path, nil, out)
+}
+
+func (c *Client) do(ctx context.Context, method, path string, body []byte, out any) error {
 	token, err := c.token()
 	if err != nil {
 		return err
@@ -96,13 +101,15 @@ func (c *Client) post(ctx context.Context, path string, in, out any) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+path, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, method, c.base+path, bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
 	req.Header.Set("Authorization", "OpsToken "+token)
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Content-Type", "application/json")
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return err
@@ -155,6 +162,7 @@ type ResourceQuery struct {
 	ResourceKind       []string    `json:"resourceKind,omitempty"`
 	ResourceID         []string    `json:"resourceId,omitempty"`
 	ResourceState      []string    `json:"resourceState,omitempty"`
+	ResourceHealth     []string    `json:"resourceHealth,omitempty"`
 	Regex              []string    `json:"regex,omitempty"`
 	PropertyConditions *Conditions `json:"propertyConditions,omitempty"`
 }
@@ -167,6 +175,7 @@ type Resource struct {
 		AdapterKind  string `json:"adapterKindKey"`
 		ResourceKind string `json:"resourceKindKey"`
 	} `json:"resourceKey"`
+	Health string `json:"resourceHealth"`
 	States []struct {
 		State string `json:"resourceState"`
 	} `json:"resourceStatusStates"`
@@ -179,19 +188,29 @@ func (e *TooManyError) Error() string {
 	return fmt.Sprintf("the selector matches %d resources in Ops, more than the limit of %d: add matchers, e.g. on resource_kind or name", e.Total, e.Limit)
 }
 
+type resourcePage struct {
+	PageInfo struct {
+		Total    int `json:"totalCount"`
+		PageSize int `json:"pageSize"`
+	} `json:"pageInfo"`
+	Resources []Resource `json:"resourceList"`
+}
+
+// FirstResources returns at most n resources that match q, and whether there
+// are more.
+func (c *Client) FirstResources(ctx context.Context, q ResourceQuery, n int) ([]Resource, bool, error) {
+	var r resourcePage
+	err := c.post(ctx, fmt.Sprintf("/api/resources/query?page=0&pageSize=%d", min(n, pageSize)), q, &r)
+	return r.Resources, r.PageInfo.Total > len(r.Resources), err
+}
+
 // QueryResources returns all resources that match q, or a TooManyError if
 // there are more than limit.
 func (c *Client) QueryResources(ctx context.Context, q ResourceQuery, limit int) ([]Resource, error) {
 	var all []Resource
 	seen := map[string]bool{}
 	for page := 0; ; page++ {
-		var r struct {
-			PageInfo struct {
-				Total    int `json:"totalCount"`
-				PageSize int `json:"pageSize"`
-			} `json:"pageInfo"`
-			Resources []Resource `json:"resourceList"`
-		}
+		var r resourcePage
 		if err := c.post(ctx, fmt.Sprintf("/api/resources/query?page=%d&pageSize=%d", page, pageSize), q, &r); err != nil {
 			return nil, err
 		}
@@ -251,65 +270,4 @@ func (c *Client) LatestProperties(ctx context.Context, ids, keys []string) (map[
 		out[v.ID] = m
 	}
 	return out, nil
-}
-
-// Stat is one series of raw samples. Timestamps are in milliseconds.
-type Stat struct {
-	ResourceID string
-	Key        string
-	Timestamps []int64
-	Data       []float64
-}
-
-// RawStats returns the raw samples of one stat key. Asking for a key without
-// its instance returns every instance, each with its full key.
-func (c *Client) RawStats(ctx context.Context, ids []string, key string, begin, end time.Time) ([]Stat, error) {
-	n := (len(ids) + c.batch - 1) / c.batch
-	parts := make([][]Stat, n)
-	g, ctx := errgroup.WithContext(ctx)
-	for i := range n {
-		g.Go(func() error {
-			var r struct {
-				Values []struct {
-					ID   string `json:"resourceId"`
-					List struct {
-						Stat []struct {
-							Timestamps []int64 `json:"timestamps"`
-							Key        struct {
-								Key string `json:"key"`
-							} `json:"statKey"`
-							Data []float64 `json:"data"`
-						} `json:"stat"`
-					} `json:"stat-list"`
-				} `json:"values"`
-			}
-			// No roll-up fields: rollUpType NONE without an interval is an error.
-			in := struct {
-				IDs   []string `json:"resourceId"`
-				Keys  []string `json:"statKey"`
-				Begin int64    `json:"begin"`
-				End   int64    `json:"end"`
-			}{ids[i*c.batch : min((i+1)*c.batch, len(ids))], []string{key}, begin.UnixMilli(), end.UnixMilli()}
-			if err := c.post(ctx, "/api/resources/stats/query", in, &r); err != nil {
-				return err
-			}
-			for _, v := range r.Values {
-				for _, s := range v.List.Stat {
-					if len(s.Timestamps) != len(s.Data) {
-						return fmt.Errorf("Ops returned %d timestamps for %d samples of %s", len(s.Timestamps), len(s.Data), s.Key.Key)
-					}
-					parts[i] = append(parts[i], Stat{ResourceID: v.ID, Key: s.Key.Key, Timestamps: s.Timestamps, Data: s.Data})
-				}
-			}
-			return nil
-		})
-	}
-	if err := g.Wait(); err != nil {
-		return nil, err
-	}
-	var all []Stat
-	for _, p := range parts {
-		all = append(all, p...)
-	}
-	return all, nil
 }

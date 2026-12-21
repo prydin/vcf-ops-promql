@@ -15,17 +15,20 @@ import (
 	"github.com/prydin/ops-query/internal/ops"
 )
 
-var (
-	errPropertyScope = errors.New("property matchers only find started resources, others were left out")
-	errInstanced     = errors.New("this metric has instances: use the full key, e.g. {\"virtualDisk:scsi0:0|usage\"}")
-	errNoLabels      = errors.New("label discovery is not available yet")
-)
+// The engine does not need these. The API uses LabelNames and LabelValues of
+// Queryable instead.
+var errNoLabels = errors.New("label discovery is not available here")
 
 // Queryable reads series from Ops.
 type Queryable struct {
 	Client *ops.Client
 	// MaxResources limits how many resources one selector may match.
 	MaxResources int
+
+	resources cache[found]
+	collected cache[[]string]
+	props     cache[[]string]
+	defined   cache[[]ops.StatKeyInfo]
 }
 
 // Querier implements storage.Queryable.
@@ -55,76 +58,36 @@ func (q *querier) Select(ctx context.Context, _ bool, hints *promstorage.SelectH
 		begin, end = hints.Start, hints.End
 	}
 	set := &seriesSet{}
-	set.series, set.err = q.fetch(ctx, begin, end, ms, &set.warnings)
+	set.series, set.err = q.q.fetch(ctx, begin, end, ms, &set.warnings)
 	return set
 }
 
-func (q *querier) fetch(ctx context.Context, begin, end int64, ms []*labels.Matcher, warn *annotations.Annotations) ([]promstorage.Series, error) {
+func (q *Queryable) fetch(ctx context.Context, begin, end int64, ms []*labels.Matcher, warn *annotations.Annotations) ([]promstorage.Series, error) {
 	p, err := compile(ms)
 	if err != nil || p.Nothing {
 		return nil, err
 	}
-	if p.Unstarted && len(p.Property) > 0 {
-		warn.Add(errPropertyScope)
-	}
-	found, err := q.q.Client.QueryResources(ctx, p.Query, q.q.MaxResources)
-	if err != nil {
+	referenced, _ := ctx.Value(referencedKey{}).([]string)
+	targets, err := q.resolve(ctx, p, referenced, false, warn)
+	if err != nil || len(targets) == 0 {
 		return nil, err
 	}
-	sets := map[string]labels.Labels{}
-	var ids []string
-	for _, r := range found {
-		ls := resourceLabels(r, p.StatKey)
-		if matchAll(p.Resource, ls.Get) {
-			sets[r.ID] = ls
-			ids = append(ids, r.ID)
-		}
+	keys, err := q.statKeys(ctx, p, targets)
+	if err != nil || len(keys) == 0 {
+		return nil, err
 	}
-	if len(p.Property) > 0 {
-		var keys []string
-		for _, m := range p.Property {
-			keys = append(keys, m.Name)
-		}
-		slices.Sort(keys)
-		props, err := q.q.Client.LatestProperties(ctx, ids, slices.Compact(keys))
-		if err != nil {
-			return nil, err
-		}
-		ids = slices.DeleteFunc(ids, func(id string) bool {
-			return sets[id].Get(labelState) != stateStarted ||
-				!matchAll(p.Property, func(k string) string { return props[id][k] })
-		})
-	}
-	if len(ids) == 0 {
-		return nil, nil
-	}
-	stats, err := q.q.Client.RawStats(ctx, ids, p.StatKey, time.UnixMilli(begin), time.UnixMilli(end))
+	stats, err := q.Client.RawStats(ctx, ids(targets), keys, time.UnixMilli(begin), time.UnixMilli(end))
 	if err != nil {
 		return nil, err
 	}
 	var out []promstorage.Series
-	for _, s := range stats {
-		if s.Key != p.StatKey {
-			warn.Add(errInstanced)
-			continue
-		}
-		if smp := samples(s, begin, end); len(smp) > 0 {
-			out = append(out, promstorage.NewListSeries(sets[s.ResourceID], smp))
+	for _, s := range identify(p, targets, keys, stats, warn) {
+		if smp := samples(s.stat, begin, end); len(smp) > 0 {
+			out = append(out, promstorage.NewListSeries(s.labels, smp))
 		}
 	}
 	slices.SortFunc(out, func(a, b promstorage.Series) int { return labels.Compare(a.Labels(), b.Labels()) })
 	return out, nil
-}
-
-func resourceLabels(r ops.Resource, statKey string) labels.Labels {
-	return labels.FromStrings(
-		labels.MetricName, statKey,
-		labelResourceID, r.ID,
-		labelResourceName, r.Key.Name,
-		labelAdapterKind, r.Key.AdapterKind,
-		labelResourceKind, r.Key.ResourceKind,
-		labelState, stateLabel(r),
-	)
 }
 
 // stateLabel folds the states a resource has in its adapter instances into one.

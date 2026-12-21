@@ -7,10 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
-	"slices"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 
@@ -22,17 +19,6 @@ import (
 
 const lookback = 10 * time.Minute
 
-func fixture(t *testing.T, name string, out any) {
-	t.Helper()
-	b, err := os.ReadFile("../../testdata/fixtures/" + name + ".response.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(b, out); err != nil {
-		t.Fatal(err)
-	}
-}
-
 type statValue struct {
 	ID   string `json:"resourceId"`
 	List struct {
@@ -43,55 +29,17 @@ type statValue struct {
 	} `json:"stat-list"`
 }
 
-// fakeOps replays the host fixtures. Resource queries return every host, so
-// that the local check has work to do. Other calls honour the ids asked for.
-type fakeOps struct {
-	t         *testing.T
-	resources []byte
-	bodies    map[string]string // last request body by path
-}
-
-func (f *fakeOps) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	var in map[string]any
-	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-		f.t.Error(err)
-	}
-	b, _ := json.Marshal(in)
-	path := strings.TrimPrefix(r.URL.Path, "/suite-api/api/resources/")
-	f.bodies[path] = string(b)
-	reply := func(name, idField string) {
-		var all struct {
-			Values []map[string]any `json:"values"`
-		}
-		fixture(f.t, name, &all)
-		ids := in[idField].([]any)
-		all.Values = slices.DeleteFunc(all.Values, func(v map[string]any) bool { return !slices.Contains(ids, v["resourceId"]) })
-		json.NewEncoder(w).Encode(all)
-	}
-	switch path {
-	case "query":
-		w.Write(f.resources)
-	case "properties/latest/query":
-		reply("hosts_properties", "resourceIds")
-	case "stats/query":
-		reply("hosts_stats_raw", "resourceId")
-	default:
-		w.WriteHeader(http.StatusNotFound)
-	}
-}
-
 func newTestAPI(t *testing.T) (*httptest.Server, *fakeOps) {
-	var raw json.RawMessage
-	fixture(t, "hosts_query", &raw)
-	f := &fakeOps{t: t, resources: raw, bodies: map[string]string{}}
+	f := newFakeOps(t)
 	o := httptest.NewServer(f)
 	t.Cleanup(o.Close)
+	p := parser.NewParser(parser.Options{})
 	a := &API{
-		Engine: promql.NewEngine(promql.EngineOpts{MaxSamples: 1e6, Timeout: time.Minute, LookbackDelta: lookback, Parser: parser.NewParser(parser.Options{})}),
-		Storage: &storage.Queryable{
-			Client: ops.NewClient(ops.Config{Host: o.URL, Token: ops.StaticToken("t")}), MaxResources: 100},
-		Log: slog.New(slog.DiscardHandler),
-		Now: time.Now,
+		Parser:  p,
+		Engine:  promql.NewEngine(promql.EngineOpts{MaxSamples: 1e6, Timeout: time.Minute, LookbackDelta: lookback, Parser: p}),
+		Storage: &storage.Queryable{Client: ops.NewClient(ops.Config{Host: o.URL, Token: ops.StaticToken("t")}), MaxResources: 100},
+		Log:     slog.New(slog.DiscardHandler),
+		Now:     time.Now,
 	}
 	srv := httptest.NewServer(a.Handler())
 	t.Cleanup(srv.Close)
@@ -192,8 +140,8 @@ func TestRangeQuery(t *testing.T) {
 		t.Errorf("labels %v", m)
 	}
 	checkAverage(t, r.Data.Result[0].Values, stats)
-	if want := `{"resourceKind":["HostSystem"],"resourceState":["STARTED"]}`; f.bodies["query"] != want {
-		t.Errorf("resource query %s, want %s", f.bodies["query"], want)
+	if want := `{"resourceKind":["HostSystem"],"resourceState":["STARTED"]}`; f.last != want {
+		t.Errorf("resource query %s, want %s", f.last, want)
 	}
 }
 
@@ -224,13 +172,13 @@ func TestMatchersAreCheckedLocally(t *testing.T) {
 	srv, _ := newTestAPI(t)
 	_, _, last := hostStats(t)
 	for q, want := range map[string]string{
-		`count({"cpu|usage_average", "summary|parentCluster"="vcf-lab-cl-01"})`: "4",
-		`count({"cpu|usage_average", "summary|parentCluster"="VCF-LAB-CL-01"})`: "", // Ops ignores case, PromQL does not
-		`count({"cpu|usage_average", "hardware|cpuInfo|numCpuCores"="8"})`:      "3",
-		`count({"cpu|usage_average", "no|such"=""})`:                            "4",
-		`count({"cpu|usage_average", resource_kind="hostsystem"})`:              "",
-		`count({"cpu|usage_average", state="deleted"})`:                         "",
-		`count({"cpu|usage_average", name!~"esx-0[12].*"})`:                     "2",
+		`count({"cpu|usage_average", resource_kind=~"HostSystem", "summary|parentCluster"="vcf-lab-cl-01"})`: "4",
+		`count({"cpu|usage_average", resource_kind=~"HostSystem", "summary|parentCluster"="VCF-LAB-CL-01"})`: "", // Ops ignores case, PromQL does not
+		`count({"cpu|usage_average", resource_kind=~"HostSystem", "hardware|cpuInfo|numCpuCores"="8"})`:      "3",
+		`count({"cpu|usage_average", resource_kind=~"HostSystem", "no|such"=""})`:                            "4",
+		`count({"cpu|usage_average", resource_kind="hostsystem"})`:                                           "",
+		`count({"cpu|usage_average", resource_kind=~"HostSystem", state="deleted"})`:                         "",
+		`count({"cpu|usage_average", resource_kind=~"HostSystem", name!~"esx-0[12].*"})`:                     "2",
 	} {
 		code, r := ask(t, srv.URL, "/api/v1/query", url.Values{"query": {q}, "time": {seconds(last)}})
 		if code != 200 {
@@ -256,17 +204,17 @@ func TestErrorsAndEmpty(t *testing.T) {
 		kind string
 	}{
 		{"/api/v1/query", url.Values{"query": {"sum("}}, 400, "bad_data"},
-		{"/api/v1/query", url.Values{"query": {`{"m", health="RED"}`}}, 422, "execution"},
+		{"/api/v1/query", url.Values{"query": {`{"m", status="x"}`}}, 422, "execution"},
 		{"/api/v1/query", url.Values{"query": {"1"}, "time": {"x"}}, 400, "bad_data"},
 		{"/api/v1/query_range", url.Values{"query": {"1"}, "start": {"0"}, "end": {"100000"}, "step": {"1"}}, 400, "bad_data"},
 		{"/api/v1/query_range", url.Values{"query": {"1"}, "start": {"0"}, "end": {"10"}, "step": {"0"}}, 400, "bad_data"},
-		{"/api/v1/series", nil, 404, "not_found"},
+		{"/api/v1/rules", nil, 404, "not_found"},
 	} {
 		if code, r := ask(t, srv.URL, c.path, c.form); code != c.code || r.ErrorType != c.kind || r.Error == "" {
 			t.Errorf("%s %v: HTTP %d %+v", c.path, c.form, code, r)
 		}
 	}
-	resp, err := http.Get(srv.URL + "/api/v1/query?time=1&query=" + url.QueryEscape(`{"cpu|usage_average"}`))
+	resp, err := http.Get(srv.URL + "/api/v1/query?time=1&query=" + url.QueryEscape(`{"no|such", name="vc-01"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
