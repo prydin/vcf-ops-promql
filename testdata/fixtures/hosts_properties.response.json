@@ -1,0 +1,174 @@
+{
+  "values": [
+    {
+      "resourceId": "483ca48d-7131-4f5e-9fcb-43632027c5d7",
+      "property-contents": {
+        "property-content": [
+          {
+            "statKey": "hardware|cpuInfo|numCpuCores",
+            "timestamps": [
+              1790983356798
+            ],
+            "data": [
+              8.0
+            ]
+          },
+          {
+            "statKey": "summary|parentCluster",
+            "timestamps": [
+              1790983356798
+            ],
+            "values": [
+              "vcf-lab-cl-01"
+            ]
+          },
+          {
+            "statKey": "summary|version",
+            "timestamps": [
+              1790983356798
+            ],
+            "values": [
+              "9.1.1-25714478"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "resourceId": "468c238d-f6aa-41a2-afb7-d8d383b54c63",
+      "property-contents": {
+        "property-content": [
+          {
+            "statKey": "hardware|cpuInfo|numCpuCores",
+            "timestamps": [
+              1790983356798
+            ],
+            "data": [
+              8.0
+            ]
+          },
+          {
+            "statKey": "summary|parentCluster",
+            "timestamps": [
+              1790983356798
+            ],
+            "values": [
+              "vcf-lab-cl-01"
+            ]
+          },
+          {
+            "statKey": "summary|version",
+            "timestamps": [
+              1790983356798
+            ],
+            "values": [
+              "9.1.1-25714478"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "resourceId": "cb163d86-58b2-4a8e-9c0b-09b81fe04da4",
+      "property-contents": {
+        "property-content": [
+          {
+            "statKey": "hardware|cpuInfo|numCpuCores",
+            "timestamps": [
+              1794868474335
+            ],
+            "data": [
+              8.0
+            ]
+          },
+          {
+            "statKey": "summary|parentCluster",
+            "timestamps": [
+              1797860235552
+            ],
+            "values": [
+              "vcf-lab-cl-01"
+            ]
+          },
+          {
+            "statKey": "summary|version",
+            "timestamps": [
+              1797821815353
+            ],
+            "values": [
+              "9.1.1-25782009"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "resourceId": "f713d551-f187-4a3b-9d9e-8e79db4f237a",
+      "property-contents": {
+        "property-content": [
+          {
+            "statKey": "hardware|cpuInfo|numCpuCores",
+            "timestamps": [
+              1791388243310
+            ],
+            "data": [
+              16.0
+            ]
+          },
+          {
+            "statKey": "summary|parentCluster",
+            "timestamps": [
+              1791388243310
+            ],
+            "values": [
+              "vcf-lab-cl-01"
+            ]
+          },
+          {
+            "statKey": "summary|version",
+            "timestamps": [
+              1791388243310
+            ],
+            "values": [
+              "9.1.1-25714478"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "resourceId": "1f5e53a2-6214-4e11-84da-794e14f907da",
+      "property-contents": {
+        "property-content": [
+          {
+            "statKey": "hardware|cpuInfo|numCpuCores",
+            "timestamps": [
+              1792445033533
+            ],
+            "data": [
+              2.0
+            ]
+          },
+          {
+            "statKey": "summary|parentCluster",
+            "timestamps": [
+              1792445033533
+            ],
+            "values": [
+              "dummy-cl-01"
+            ]
+          },
+          {
+            "statKey": "summary|version",
+            "timestamps": [
+              1792445033533
+            ],
+            "values": [
+              "9.1.1-25782009"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
