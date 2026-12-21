@@ -2,30 +2,147 @@
 
 `opsql`: the Prometheus PromQL engine on top of the VCF Operations REST API (`/suite-api`).
 
-Current state: Phase 3, tuned for large inventories. The measurements are in
-`docs/phase3-performance.md`. How the Ops API behaves is in `docs/phase0-findings.md`, with sample responses in `testdata/fixtures/`.
+It speaks the Prometheus HTTP API, so Grafana's built-in Prometheus data source works with it.
+How the Ops API behaves is in `docs/phase0-findings.md`, and measurements are in
+`docs/phase3-performance.md`.
 
-## Run opsql
+## Install
 
-Sign in once with the probe tool (see below), then:
+With Go 1.27 or later:
 
 ```powershell
-go run ./cmd/opsql
+go build -o bin/opsql.exe ./cmd/opsql
 ```
 
-It serves on `http://127.0.0.1:9095`. In Grafana, add a **Prometheus** data source with that
-URL and no authentication. Then try this in Explore, in code mode:
+Or with Docker. The image is small, has no shell and does not run as root:
+
+```bash
+docker build -t opsql .
+docker run -p 9095:9095 -v ./opsql.yaml:/opsql.yaml:ro -e PROD_OPS_PASSWORD opsql --config /opsql.yaml
+```
+
+The user in the container (65532) must be able to read the files that you mount.
+
+## Run
+
+With a service account, in PowerShell 7:
+
+```powershell
+$env:OPS_HOST='ops.example.com'; $env:OPS_USER='svc-opsql'; $env:OPS_PASSWORD=Read-Host -MaskInput 'Password'
+```
+
+```powershell
+./bin/opsql.exe
+```
+
+It serves on `http://127.0.0.1:9095`. The account needs only read access in Ops.
+
+For development, opsql can also use a token: from `OPS_TOKEN`, or from the session that
+`probe login` saved (see below) if no service account is set. It cannot renew those.
+
+## Who a query runs as
+
+| The request has | It runs as |
+|---|---|
+| no credentials | the service account, or an error if there is none or `require-login` is on |
+| a user name and password (HTTP Basic) | that Ops account |
+| credentials that Ops rejects, or of another type | nobody: HTTP 401. It never falls back to the service account |
+
+opsql exchanges names and passwords for Ops tokens, because Ops itself does not accept HTTP
+Basic. It renews them by itself, keeps them in memory only, and never logs them. Accounts do
+not share cached data.
+
+- A rejected password is not tried again for 5 minutes, so that a dashboard with a wrong
+  password does not lock the account. A different password is tried at once.
+- A changed password or disabled account takes effect within an hour. The old password works
+  until then.
+- **Without `require-login`, anyone who can reach opsql can read what the service account can
+  read.** Turn it on, or limit who can reach the port, before serving other machines.
+- Passwords come in with every request. Use `tls-cert` and `tls-key` if they cross a network.
+
+## Grafana
+
+Add a **Prometheus** data source with the URL of opsql, e.g. `http://127.0.0.1:9095`, or
+`http://<opsql>:9095/ops/<name>` with several Ops instances.
+
+- **Service account:** no authentication.
+- **As an Ops user:** choose *Basic authentication* and enter an Ops user name and password.
+
+Grafana saves one login per data source, not per person. For different rights, make one data
+source per team and limit who can use it. Running each query as the person who is signed in to
+Grafana would need a login that Grafana and Ops share, and opsql does not support that yet.
+
+Then try this in Explore, in code mode:
 
 ```
 avg by (resource_kind) ({"cpu|usage_average", resource_kind="HostSystem"})
 ```
 
-If Grafana runs on another machine or in a container, start opsql with `--listen 0.0.0.0:9095`
-and use this machine's address. opsql has no login of its own yet, so anyone who can reach
-that port can read what your Ops account can read.
+For long ranges, set *Min step* to `15m` or more; see [below](#fast-queries-over-long-ranges).
 
-The token from `probe login` lasts 6 hours. After a new login, opsql picks it up by itself.
-With `OPS_HOST` and `OPS_TOKEN` set, the saved session is not used.
+## Settings
+
+Every setting is a flag, a variable, and a key in the YAML file of `--config`, in this order of
+precedence. `max-resources` is `--max-resources`, `OPSQL_MAX_RESOURCES` and `max-resources: 5000`.
+See `opsql.example.yaml`.
+
+| Setting | Default | |
+|---|---|---|
+| `listen` | 127.0.0.1:9095 | address to serve on |
+| `tls-cert`, `tls-key` | | PEM files, to serve HTTPS. Restart opsql after a renewal |
+| `require-login` | false | refuse requests without credentials |
+| `log-format`, `log-level` | text, info | `json` has durations in seconds |
+| `lookback-delta` | 10m | how old a sample may be and still count as current |
+| `timeout` | 2m | longest time for one query |
+| `max-resources` | 5000 | resources that one selector may match |
+| `max-samples` | 50,000,000 | samples that one selector may read, and that one query may hold |
+| `allow-broad` | false | allow queries that do not say which resources they are about |
+| `concurrency` | 8 | calls to each Ops at a time, for all queries. One read uses at most three quarters |
+| `batch-size` | 1000 | most resources in one stats call |
+| `resource-ttl`, `property-ttl`, `name-ttl` | 1m, 5m, 10m | how long to remember resources, property values and tags, and names |
+| `rollups` | true | see [below](#fast-queries-over-long-ranges) |
+| `latest` | false | answer instant queries for now from the latest values. It was not faster in the lab |
+
+These describe the Ops server. Their variables start with `OPS_`, e.g. `OPS_AUTH_SOURCE`:
+
+| Setting | |
+|---|---|
+| `host` | host name or URL |
+| `user` | the service account |
+| `password-file` | file with its password. Or set `OPS_PASSWORD`, or `password` in the YAML file. There is no flag, because others could see it |
+| `auth-source` | auth source of the service account. Empty is a local account |
+| `user-auth-source` | auth source of the users that sign in through opsql. Empty is local accounts |
+| `ca-file` | PEM file with CA certificates to trust, besides those of the system |
+| `insecure` | skip certificate checks. Someone in between could then read the passwords |
+
+### Several Ops instances
+
+List them under `instances` in the YAML file, with the settings above plus `name` and, instead of
+`password`, optionally `password-env`. Each has its own path, `/ops/<name>`, and its own data
+source in Grafana. The `OPS_` variables then have no effect.
+
+There is no label for the instance, so one query cannot combine two of them. Separate paths keep
+the accounts apart, and a query never waits for an Ops that it is not about. For users from two
+auth sources, list the same host twice.
+
+## Monitoring opsql
+
+`/-/healthy` answers when opsql runs, and `/metrics` has metrics for Prometheus. Neither needs a
+login.
+
+| Metric | |
+|---|---|
+| `opsql_http_request_duration_seconds` | requests, by `ops`, `endpoint` and `code` |
+| `opsql_ops_call_duration_seconds` | calls to Ops, by `ops`, `endpoint` and `code` |
+| `opsql_ops_logins_total` | logins to Ops, by `ops` and `result`: `ok`, `rejected` or `error` |
+| `opsql_cache_requests_total` | cache lookups, by `ops`, `cache` and `result`: `hit` or `miss` |
+
+The log has a line for each query with the user, the query, the time and the calls to Ops.
+
+## Queries
+
+All of PromQL works, as in Prometheus 3. Quote metric names and labels with special characters,
+as in `{"cpu|usage_average"}`. There are no recording rules, alerts, exemplars or remote read.
 
 ### Selectors
 
@@ -109,7 +226,6 @@ kind, but can miss an undefined one, such as `RingBuffer|eth3|pktsRxOk`, for the
 In the search box for metrics, `|` is part of the name, so you can type `cpu|usage`. Names that
 start with what you type come first.
 
-opsql remembers resources for 1 minute, property values for 5 minutes, and names for 10 minutes.
 
 ### Fast queries over long ranges
 
@@ -133,16 +249,14 @@ Anything else reads raw samples, which is slower but always works. `--rollups=fa
 rollups off. A sample taken exactly on a whole minute, to the millisecond, can count in the next
 bucket instead.
 
-### Limits
+### Good to know
 
-| Flag | Default | |
-|---|---|---|
-| `--max-resources` | 5000 | resources that one selector may match |
-| `--max-samples` | 50,000,000 | samples that one selector may read, and that one query may hold |
-| `--timeout` | 2m | longest time for one query |
-| `--concurrency` | 8 | calls to Ops at a time, for all queries. One read uses at most three quarters |
-| `--batch-size` | 1000 | most resources in one stats call |
-| `--latest` | off | answer instant queries for now from the latest values. It was not faster in the lab |
+- Samples in Ops are about 5 minutes apart. Use ranges of at least `10m`, e.g. in `rate`.
+- Properties, tags, relationships, `health` and `state` are as they are now, also for old samples.
+- `topk` and similar are worked out by opsql, not by Ops, which ranks by average.
+- Dashboards over 10,000 VMs were measured only on a synthetic server. Eight panels of one hour
+  at once took about 4 seconds there.
+- Tested with VCF Operations 9.1.2 only.
 
 ## Test
 
@@ -166,7 +280,8 @@ $env:OPSQL_LAB='1'; go test ./internal/api -run TestLiveRollups -v -count=1
 
 ## Benchmark
 
-`fakeops` serves 10,000 made-up VMs, as slowly as the lab would:
+`fakeops` serves 10,000 made-up VMs, as slowly as the lab would. With `--login user:password` it
+also checks logins:
 
 ```powershell
 go run ./cmd/fakeops
