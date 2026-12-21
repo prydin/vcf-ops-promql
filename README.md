@@ -29,8 +29,8 @@ With `OPS_HOST` and `OPS_TOKEN` set, the saved session is not used.
 
 ### Selectors
 
-A query must say what it is about: at least one of `resource_kind`, `adapter_kind`, `name` and
-`resource_id`, with `=` or `=~`. Otherwise it would read every resource in Ops. `--allow-broad`
+A query must say what it is about: at least one of `resource_kind`, `adapter_kind`, `name`,
+`resource_id` and the [relationships](#relationships), with `=` or `=~`. Otherwise it would read every resource in Ops. `--allow-broad`
 turns this off.
 
 All labels take all four operators: `=`, `!=`, `=~` and `!~`.
@@ -44,7 +44,10 @@ All labels take all four operators: `=`, `!=`, `=~` and `!~`.
 | `instance` | see below |
 | any property, e.g. `"summary\|parentCluster"` | started resources only. Only in results if the query uses it |
 
-`status` and `tag:...` are reserved for later and give an error.
+| `"tag:<category>"`, e.g. `"tag:Environment"` | vSphere tags, see below. Only in results if the query uses it |
+| `__parent__`, `__child__`, `__ancestor__`, `__descendant__` | see below. Never in results |
+
+`status` is reserved for later and gives an error.
 
 A property becomes a label as soon as the query mentions it, in a matcher, `by`, `on`,
 `group_left`, `label_replace` and so on:
@@ -54,6 +57,36 @@ sum by ("summary|parentCluster") ({"cpu|usage_average", resource_kind="VirtualMa
 ```
 
 The label has the value the property has now, also for old samples.
+
+### Relationships
+
+These select resources by the name of a related one:
+
+| Matcher | Selects |
+|---|---|
+| `__parent__="x"` | the children of x |
+| `__ancestor__="x"` | everything below x, up to 10 levels |
+| `__child__="x"` | the parents of x |
+| `__descendant__="x"` | everything above x, up to 10 levels |
+
+```
+topk(5, {"cpu|usage_average", resource_kind="VirtualMachine", __ancestor__="my-cluster"})
+{"cpu|usage_average", resource_kind="HostSystem", __descendant__="my-vm"}
+```
+
+- They follow the relationships as they are now, also for old samples.
+- `=~` takes a pattern. `!=` and `!~` select resources that have no such relative, and need
+  another matcher that says what the query is about.
+- Names are case-sensitive and need not be unique. If several resources have the name, the
+  relatives of all of them are selected.
+- Two of them can be met by different relatives.
+- They only work in selectors. `by (__parent__)` gives an error, because a resource has many.
+
+### Tags
+
+`"tag:<category>"` has the name of the vSphere tag that the resource has in that category.
+Several tags in one category are sorted and joined with commas, e.g. `dev,test`. To find one of
+several, use `"tag:Environment"=~"(.*,)?dev(,.*)?"`. Categories and names are case-sensitive.
 
 ### Instances
 

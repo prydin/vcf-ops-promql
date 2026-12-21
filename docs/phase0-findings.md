@@ -254,10 +254,37 @@ responses are HTML-escaped (`&amp;`), so build page URLs yourself.
   Next to another state it gives 400. `["UNKNOWN"]` alone returns all resources in any state,
   but adds nothing next to other states.
 
+## l. Added in Phase 4: relationships, tags and top-N
+
+Relationships (`POST /api/resources/bulk/relationships`):
+
+- The nested `resourceQuery` honours kind, state, health, regex, id, `resourceTag` and
+  `propertyConditions`. The last two were compared by id with the plain resource query.
+- Without a state it also returns deleted resources.
+- `hierarchyDepth` is 1 to 10, and 10 by default. More gives 400.
+- An unknown id gives 404 for the whole call, and an empty list of ids gives 400.
+- 2,729 ids in one call took 1.2 s.
+- Names are far from unique: 495 names are shared by several started resources.
+
+Tags:
+
+- `resourceTag` ignores case, takes a category without a name, and ANDs several entries.
+- The property `summary|tagJson` has the tags as JSON, or the text `none`.
+
+Top-N (`GET /api/resources/stats/topn`) is not used, because it is neither exact nor faster:
+
+- It ranks by the average over the window. PromQL's `topk` ranks by the latest value. In 114
+  windows of 10 minutes on the lab, the top 5 were the right VMs in 106 and in the right order
+  in 75. Its order was that of the average in all 114.
+- With one sample per resource both agree (18 of 18), but opsql cannot know that beforehand.
+- For `topk` of an average it could be exact, but rollups are faster: 400 resources over 7
+  days took about 480 ms with top-N and 130 ms with one rollup bucket.
+- It returned nothing for a stat that only has instances.
+
 ## Not determined
 
 - Whether HTTP Basic can be enabled on the server.
-- `resourceTag` with a real tag. An unknown tag returned nothing, so the field is at least used.
+- `resourceTag` for resources with several tags. The lab has one tag, on one cluster.
 - Resource states other than `STARTED` and `NOT_EXISTING`, e.g. stopped collection.
 - Raw data retention. The oldest sample is from 2026-10-02, which looks like the lab's age.
 - Which time zone `HOURS` and `DAYS` buckets use. They matched UTC here.
