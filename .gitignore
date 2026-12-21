@@ -1,0 +1,13 @@
+# Secrets and local settings
+.env
+.env.*
+*.secret
+*.token
+session.json
+/local/
+
+# Binaries
+/bin/
+*.exe
+*.test
+*.out
