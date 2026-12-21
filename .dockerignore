@@ -1,0 +1,6 @@
+# Only what the build needs, so that no secret or lab data gets in.
+*
+!go.mod
+!go.sum
+!cmd
+!internal
