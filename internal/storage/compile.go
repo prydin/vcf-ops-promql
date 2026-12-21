@@ -52,9 +52,10 @@ var ownLabels = []string{labels.MetricName, labelResourceID, labelResourceName, 
 // unavailable are labels planned for later. Treating them as property names
 // would quietly return nothing.
 func unavailable(name string) bool {
-	return name == "status" || strings.HasPrefix(name, "tag:") || strings.HasPrefix(name, "__")
+	return name == "status" || strings.HasPrefix(name, "__")
 }
 
+// isProperty is also true for tags, which come from a property.
 func isProperty(name string) bool { return !slices.Contains(ownLabels, name) && !unavailable(name) }
 
 // plan is a compiled selector. Query narrows the candidates in Ops, and every
@@ -68,6 +69,8 @@ type plan struct {
 	Instance []*labels.Matcher
 	Resource []*labels.Matcher
 	Property []*labels.Matcher
+	// Relations select by the name of a related resource. Ops checks them.
+	Relations []relation
 	// Nothing means that the matchers contradict each other.
 	Nothing bool
 	// Narrow means that a matcher says what kind of resource or which one.
@@ -105,6 +108,15 @@ func compile(ms []*labels.Matcher) (*plan, error) {
 		case labelHealth:
 			healthMs = append(healthMs, m)
 		default:
+			if isRelation(m.Name) {
+				r, err := newRelation(m)
+				if err != nil {
+					return nil, err
+				}
+				p.Relations = append(p.Relations, r)
+				p.Narrow = p.Narrow || !r.not
+				continue
+			}
 			if unavailable(m.Name) {
 				return nil, fmt.Errorf("unsupported matcher %s: the label %s is not available yet", m, m.Name)
 			}
@@ -210,6 +222,10 @@ func (p *plan) compileProperties() {
 	var exact, exist []ops.Condition
 	var either *ops.Conditions
 	for _, m := range p.Property {
+		if strings.HasPrefix(m.Name, tagPrefix) {
+			p.compileTag(m)
+			continue
+		}
 		if m.Matches("") {
 			continue // also matches a missing property
 		}

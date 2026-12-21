@@ -146,6 +146,16 @@ func (q *Queryable) LabelNames(ctx context.Context, sels [][]*labels.Matcher) ([
 		for _, n := range ownLabels {
 			names[n] = true
 		}
+		for n := range relations {
+			names[n] = true
+		}
+		tags, err := q.tagNames(ctx, targets)
+		if err != nil {
+			return err
+		}
+		for _, n := range tags {
+			names[n] = true
+		}
 		groups, err := q.sampled(ctx, &q.props, targets, q.Client.PropertyKeys)
 		if err != nil {
 			return err
@@ -189,8 +199,16 @@ func (q *Queryable) LabelValues(ctx context.Context, name string, sels [][]*labe
 				}
 				maps.Copy(values, names)
 			}
+		case isRelation(name):
+			names, err := q.relatedNames(ctx, name, targets, &warn)
+			if err != nil {
+				return err
+			}
+			for _, n := range names {
+				values[n] = true
+			}
 		case isProperty(name):
-			props, err := q.latestProperties(ctx, ids(targets), []string{name})
+			props, err := q.latestLabels(ctx, ids(targets), []string{name})
 			if err != nil {
 				return err
 			}

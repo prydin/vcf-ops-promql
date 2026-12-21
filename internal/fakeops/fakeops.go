@@ -33,8 +33,15 @@ type Config struct {
 
 type resource struct {
 	id, name, kind, cluster, power string
+	parent                         *resource // VM, host, cluster
+	tags                           []tag
 	phase                          int64 // ms between the round time and the sample
 	seed                           uint64
+}
+
+type tag struct {
+	Category string `json:"category"`
+	Name     string `json:"name"`
 }
 
 // Server is an http.Handler.
@@ -90,6 +97,12 @@ func New(c Config) *Server {
 			if kind != "ClusterComputeResource" {
 				r.cluster = fmt.Sprintf("cl-%03d", i%max(1, c.Clusters))
 			}
+			switch {
+			case kind == "VirtualMachine" && i%3 == 0:
+				r.tags = []tag{{"Env", "prod"}}
+			case kind == "VirtualMachine" && i%3 == 1:
+				r.tags = []tag{{"Env", "test"}, {"Env", "dev"}, {"Owner Team", "Blue"}}
+			}
 			if kind == "VirtualMachine" && i%10 == 9 {
 				r.power = "Powered Off"
 			}
@@ -100,6 +113,15 @@ func New(c Config) *Server {
 	add("VirtualMachine", "vm", c.VMs)
 	add("HostSystem", "esx", c.Hosts)
 	add("ClusterComputeResource", "cl", c.Clusters)
+	for i, r := range s.all {
+		switch hosts := s.all[c.VMs : c.VMs+c.Hosts]; {
+		case r.kind == "VirtualMachine" && c.Hosts > 0:
+			r.parent = hosts[i%c.Hosts]
+			r.cluster = r.parent.cluster
+		case r.kind == "HostSystem" && c.Clusters > 0:
+			r.parent = s.all[c.VMs+c.Hosts+(i-c.VMs)%c.Clusters]
+		}
+	}
 	return s
 }
 
@@ -116,6 +138,11 @@ func (r *resource) props() map[string]string {
 	}
 	if r.kind == "VirtualMachine" {
 		p["summary|runtime|powerState"] = r.power
+		p["summary|tagJson"] = "none"
+		if len(r.tags) > 0 {
+			b, _ := json.Marshal(r.tags)
+			p["summary|tagJson"] = string(b)
+		}
 	}
 	return p
 }
@@ -141,11 +168,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 type request struct {
 	AdapterKind, ResourceKind, ResourceID, ResourceState, ResourceHealth, Regex []string
+	ResourceTag                                                                 []tag
 	PropertyConditions                                                          *struct {
 		ConjunctionOperator string
 		Conditions          []struct{ Key, Operator, StringValue string }
 	}
 	ResourceIDs, PropertyKeys, StatKey []string
+	RelationshipType                   string
+	ResourceQuery                      *request
 	Begin, End                         int64
 	RollUpType, IntervalType           string
 	IntervalQuantifier                 int64
@@ -162,6 +192,8 @@ func (s *Server) answer(r *http.Request) ([]byte, time.Duration, error) {
 	switch path {
 	case "resources/query":
 		return s.query(r, &in)
+	case "resources/bulk/relationships":
+		return s.related(r, &in)
 	case "resources/properties/latest/query":
 		return s.properties(&in)
 	case "resources/stats/query":
@@ -181,7 +213,38 @@ func (s *Server) answer(r *http.Request) ([]byte, time.Duration, error) {
 	return nil, 0, fmt.Errorf("fakeops does not have %s", path)
 }
 
+// related answers with the relatives that match the nested query. The ids come
+// in the field that queries of properties use as well.
+func (s *Server) related(r *http.Request, in *request) ([]byte, time.Duration, error) {
+	ids := map[string]bool{}
+	for _, id := range in.ResourceIDs {
+		if s.byID[id] == nil {
+			return nil, 0, fmt.Errorf("the resource %s was not found", id)
+		}
+		ids[id] = true
+	}
+	if len(ids) == 0 {
+		return nil, 0, fmt.Errorf("resourceIds may not be empty")
+	}
+	found := map[*resource]bool{}
+	for _, x := range s.all {
+		for up, level := x.parent, 1; up != nil; up, level = up.parent, level+1 {
+			switch t := in.RelationshipType; {
+			case ids[up.id] && (t == "DESCENDANT" || t == "CHILD" && level == 1):
+				found[x] = true
+			case ids[x.id] && (t == "ANCESTOR" || t == "PARENT" && level == 1):
+				found[up] = true
+			}
+		}
+	}
+	return s.list(r, in.ResourceQuery, func(x *resource) bool { return found[x] }, "resourcesRelations")
+}
+
 func (s *Server) query(r *http.Request, in *request) ([]byte, time.Duration, error) {
+	return s.list(r, in, func(*resource) bool { return true }, "resourceList")
+}
+
+func (s *Server) list(r *http.Request, in *request, also func(*resource) bool, field string) ([]byte, time.Duration, error) {
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	size, _ := strconv.Atoi(r.URL.Query().Get("pageSize"))
 	if size <= 0 {
@@ -197,25 +260,43 @@ func (s *Server) query(r *http.Request, in *request) ([]byte, time.Duration, err
 	var found []*resource
 	for _, x := range s.all {
 		if has(in.AdapterKind, "VMWARE") && has(in.ResourceKind, x.kind) && has(in.ResourceID, x.id) &&
-			has(in.ResourceState, "STARTED") && has(in.ResourceHealth, "GREEN") &&
+			has(in.ResourceState, "STARTED") && has(in.ResourceHealth, "GREEN") && tagged(in, x) && also(x) &&
 			(name == nil || name.MatchString(x.name)) && matches(in, x) {
 			found = append(found, x)
 		}
 	}
 	part := found[min(page*size, len(found)):min((page+1)*size, len(found))]
-	b := []byte(fmt.Sprintf(`{"pageInfo":{"totalCount":%d,"page":%d,"pageSize":%d},"resourceList":[`, len(found), page, size))
+	b := []byte(fmt.Sprintf(`{"pageInfo":{"totalCount":%d,"page":%d,"pageSize":%d},%q:[`, len(found), page, size, field))
 	for i, x := range part {
 		if i > 0 {
 			b = append(b, ',')
 		}
+		if field == "resourcesRelations" {
+			b = append(b, `{"resource":`...)
+		}
 		// The padding is as large as the fields that opsql does not read.
 		b = fmt.Appendf(b, `{"identifier":%q,"resourceKey":{"name":%q,"adapterKindKey":"VMWARE","resourceKindKey":%q},"resourceHealth":"GREEN","resourceStatusStates":[{"resourceState":"STARTED"}],"links":%q}`,
 			x.id, x.name, x.kind, padding)
+		if field == "resourcesRelations" {
+			b = append(b, '}')
+		}
 	}
 	return append(b, "]}"...), 30*time.Millisecond + time.Duration(len(part))*400*time.Microsecond, nil
 }
 
 var padding = strings.Repeat("x", 1900)
+
+// tagged ANDs the tags and ignores case, as Ops does.
+func tagged(in *request, x *resource) bool {
+	for _, want := range in.ResourceTag {
+		if !slices.ContainsFunc(x.tags, func(t tag) bool {
+			return strings.EqualFold(t.Category, want.Category) && (want.Name == "" || strings.EqualFold(t.Name, want.Name))
+		}) {
+			return false
+		}
+	}
+	return true
+}
 
 func matches(in *request, x *resource) bool {
 	c := in.PropertyConditions

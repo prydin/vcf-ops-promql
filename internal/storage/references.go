@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"slices"
 
@@ -19,23 +20,30 @@ type queryInfo struct {
 // WithQuery tells Select about the query it is called for. Properties become
 // labels only if the query mentions them, because attaching every property
 // would be slow and unreadable.
-func WithQuery(ctx context.Context, e parser.Expr) context.Context {
-	info := queryInfo{labels: referencedLabels(e)}
+func WithQuery(ctx context.Context, e parser.Expr) (context.Context, error) {
+	names, output := referencedLabels(e)
+	for _, n := range output {
+		if isRelation(n) {
+			return nil, fmt.Errorf("%s can only select resources, as in {%s=\"...\"}: series do not have it as a label", n, n)
+		}
+	}
+	info := queryInfo{labels: names}
 	parser.Inspect(e, func(n parser.Node, _ []parser.Node) error {
 		if _, ok := n.(*parser.SubqueryExpr); ok {
 			info.subquery = true
 		}
 		return nil
 	})
-	return context.WithValue(ctx, queryKey{}, info)
+	return context.WithValue(ctx, queryKey{}, info), nil
 }
 
-// referencedLabels returns the names of all labels that can affect the result.
-func referencedLabels(e parser.Expr) []string {
-	names := map[string]bool{}
+// referencedLabels returns the names of all labels that can affect the result,
+// and those of them that are used outside of selectors.
+func referencedLabels(e parser.Expr) (all, output []string) {
+	names, used := map[string]bool{}, map[string]bool{}
 	add := func(ns ...string) {
 		for _, n := range ns {
-			names[n] = true
+			names[n], used[n] = true, true
 		}
 	}
 	// text adds the string arguments from position i on.
@@ -50,7 +58,7 @@ func referencedLabels(e parser.Expr) []string {
 		switch x := n.(type) {
 		case *parser.VectorSelector:
 			for _, m := range x.LabelMatchers {
-				add(m.Name)
+				names[m.Name] = true
 			}
 		case *parser.AggregateExpr:
 			add(x.Grouping...)
@@ -71,5 +79,5 @@ func referencedLabels(e parser.Expr) []string {
 		}
 		return nil
 	})
-	return slices.Sorted(maps.Keys(names))
+	return slices.Sorted(maps.Keys(names)), slices.Sorted(maps.Keys(used))
 }

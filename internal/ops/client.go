@@ -192,6 +192,13 @@ type ResourceQuery struct {
 	ResourceHealth     []string    `json:"resourceHealth,omitempty"`
 	Regex              []string    `json:"regex,omitempty"`
 	PropertyConditions *Conditions `json:"propertyConditions,omitempty"`
+	ResourceTag        []Tag       `json:"resourceTag,omitempty"` // ANDed, any case
+}
+
+// Tag is a vSphere tag. In a query, no name means any tag of the category.
+type Tag struct {
+	Category string `json:"category"`
+	Name     string `json:"name,omitempty"`
 }
 
 // Resource is one Ops object.
@@ -221,6 +228,17 @@ type resourcePage struct {
 		PageSize int `json:"pageSize"`
 	} `json:"pageInfo"`
 	Resources []Resource `json:"resourceList"`
+	Related   []struct {
+		Resource Resource `json:"resource"`
+	} `json:"resourcesRelations"` // instead of Resources
+}
+
+func (p *resourcePage) resources() []Resource {
+	out := p.Resources
+	for _, r := range p.Related {
+		out = append(out, r.Resource)
+	}
+	return out
 }
 
 // FirstResources returns at most n resources that match q, and whether there
@@ -234,17 +252,68 @@ func (c *Client) FirstResources(ctx context.Context, q ResourceQuery, n int) ([]
 // QueryResources returns all resources that match q, or a TooManyError if
 // there are more than limit. Small pages in parallel are faster than a big one.
 func (c *Client) QueryResources(ctx context.Context, q ResourceQuery, limit int) ([]Resource, error) {
-	all, total, err := c.pages(ctx, q, limit, parallelPage)
+	return c.allPages(ctx, "/api/resources/query", q, limit)
+}
+
+// relatedQuery is the body of POST /api/resources/bulk/relationships.
+type relatedQuery struct {
+	Kind  string        `json:"relationshipType"`
+	IDs   []string      `json:"resourceIds"`
+	Query ResourceQuery `json:"resourceQuery"`
+}
+
+// Related returns the resources that match q and are a PARENT, CHILD, ANCESTOR
+// or DESCENDANT of any of the ids. Ops follows at most 10 levels. If there are
+// more than limit it returns a TooManyError or, with partial, the first ones
+// and true.
+func (c *Client) Related(ctx context.Context, kind string, ids []string, q ResourceQuery, limit int, partial bool) ([]Resource, bool, error) {
+	const path = "/api/resources/bulk/relationships"
+	seen := map[string]bool{}
+	var all []Resource
+	for part := range slices.Chunk(ids, MaxBatch) {
+		body := relatedQuery{kind, part, q}
+		var found []Resource
+		var err error
+		more := false
+		if partial {
+			var r resourcePage
+			err = c.post(ctx, fmt.Sprintf("%s?page=0&pageSize=%d", path, min(limit, pageSize)), body, &r)
+			found = r.resources()
+			more = r.PageInfo.Total > len(found)
+		} else {
+			found, err = c.allPages(ctx, path, body, limit)
+		}
+		if err != nil {
+			return nil, false, err
+		}
+		for _, x := range found {
+			if !seen[x.ID] {
+				seen[x.ID] = true
+				all = append(all, x)
+			}
+		}
+		if len(all) > limit && !partial {
+			return nil, false, &TooManyError{Total: len(all), Limit: limit}
+		}
+		if more || len(all) > limit {
+			return all[:min(limit, len(all))], true, nil
+		}
+	}
+	return all, false, nil
+}
+
+func (c *Client) allPages(ctx context.Context, path string, body any, limit int) ([]Resource, error) {
+	all, total, err := c.pages(ctx, path, body, limit, parallelPage)
 	if err == nil && len(all) < total {
 		// The inventory moved while the pages were read.
-		all, _, err = c.pages(ctx, q, limit, pageSize)
+		all, _, err = c.pages(ctx, path, body, limit, pageSize)
 	}
 	return all, err
 }
 
-func (c *Client) pages(ctx context.Context, q ResourceQuery, limit, size int) ([]Resource, int, error) {
+func (c *Client) pages(ctx context.Context, path string, body any, limit, size int) ([]Resource, int, error) {
 	read := func(ctx context.Context, page int) (r resourcePage, err error) {
-		err = c.post(ctx, fmt.Sprintf("/api/resources/query?page=%d&pageSize=%d", page, size), q, &r)
+		err = c.post(ctx, fmt.Sprintf("%s?page=%d&pageSize=%d", path, page, size), body, &r)
 		return r, err
 	}
 	first, err := read(ctx, 0)
@@ -258,12 +327,12 @@ func (c *Client) pages(ctx context.Context, q ResourceQuery, limit, size int) ([
 	// Ops may have used smaller pages than we asked for.
 	got := max(1, min(size, cmp.Or(first.PageInfo.PageSize, size)))
 	parts := make([][]Resource, max(1, (total+got-1)/got))
-	parts[0] = first.Resources
+	parts[0] = first.resources()
 	g, ctx := c.group(ctx)
 	for i := 1; i < len(parts); i++ {
 		g.Go(func() error {
 			r, err := read(ctx, i)
-			parts[i] = r.Resources
+			parts[i] = r.resources()
 			return err
 		})
 	}

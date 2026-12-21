@@ -145,7 +145,11 @@ func (a *API) run(w http.ResponseWriter, r *http.Request, prepare func(context.C
 		a.fail(w, http.StatusBadRequest, "bad_data", err)
 		return
 	}
-	ctx = storage.WithQuery(ctx, expr)
+	ctx, err = storage.WithQuery(ctx, expr)
+	if err != nil {
+		a.fail(w, http.StatusBadRequest, "bad_data", err)
+		return
+	}
 	ctx, calls := ops.CountCalls(ctx)
 	started := time.Now()
 	q, err := prepare(ctx, promql.NewPrometheusQueryOpts(false, lookback, nil))

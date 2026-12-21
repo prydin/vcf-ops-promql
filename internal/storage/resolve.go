@@ -135,7 +135,7 @@ func (q *Queryable) resolve(ctx context.Context, p *plan, attach []string, parti
 		props[m.Name] = true
 	}
 
-	f, err := q.find(ctx, p.Query, partial)
+	f, err := q.candidates(ctx, p, partial, warn)
 	if err != nil {
 		return nil, err
 	}
@@ -162,7 +162,7 @@ func (q *Queryable) resolve(ctx context.Context, p *plan, attach []string, parti
 	if unstarted {
 		warn.Add(errPropertyScope)
 	}
-	values, err := q.latestProperties(ctx, ids(out), slices.Sorted(maps.Keys(props)))
+	values, err := q.latestLabels(ctx, ids(out), slices.Sorted(maps.Keys(props)))
 	if err != nil {
 		return nil, err
 	}

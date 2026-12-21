@@ -34,6 +34,11 @@ func TestCompile(t *testing.T) {
 		{"any state", `{"m", state=~".+"}`,
 			`{"resourceState":["FAILED","MAINTAINED","MAINTAINED_MANUAL","NOT_EXISTING","REMOVING","STARTED","STARTING","STOPPED","STOPPING","UNKNOWN","UPDATING"]}`},
 		{"several states", `{"m", state=~"started|deleted"}`, `{"resourceState":["NOT_EXISTING","STARTED"]}`},
+		{"tag", `{"m", "tag:Env"="prod"}`, `{` + started + `,"resourceTag":[{"category":"Env","name":"prod"}]}`},
+		{"only one tag is sent", `{"m", "tag:Env"=~"prod|dev", "tag:Team"="x"}`, `{` + started + `,"resourceTag":[{"category":"Env"}]}`},
+		{"several tags of a category", `{"m", "tag:Env"="dev,test"}`, `{` + started + `,"resourceTag":[{"category":"Env"}]}`},
+		{"missing tag stays local", `{"m", "tag:Env"="", "tag:Team"!="x"}`, `{` + started + `}`},
+		{"relation is not in the resource query", `{"m", __ancestor__="cl-01", __parent__!~"a|b"}`, `{` + started + `}`},
 		{"property", `{"m", "summary|parentCluster"="cl-01", "summary|version"="v9"}`,
 			`{` + started + `,"propertyConditions":{"conjunctionOperator":"AND","conditions":[{"key":"summary|parentCluster","operator":"EQ","stringValue":"cl-01"},{"key":"summary|version","operator":"EQ","stringValue":"v9"}]}}`},
 		{"numeric property", `{"m", "config|hardware|numCpu"="2"}`,
@@ -84,9 +89,10 @@ func TestCompile(t *testing.T) {
 
 func TestCompileRefuses(t *testing.T) {
 	for selector, want := range map[string]string{
-		`{"m", status="x"}`:      "not available yet",
-		`{"m", "tag:owner"="x"}`: "not available yet",
-		`{"m", __parent__="x"}`:  "not available yet",
+		`{"m", status="x"}`:         "not available yet",
+		`{"m", __parent__!=""}`:     "needs the name of a resource",
+		`{"m", __ancestor__=~".*"}`: "needs the name of a resource",
+		`{"m", __sibling__="x"}`:    "not available yet",
 	} {
 		ms, err := parser.NewParser(parser.Options{}).ParseMetricSelector(selector)
 		if err != nil {
@@ -112,7 +118,8 @@ func TestReferencedLabels(t *testing.T) {
 		if err != nil {
 			t.Fatal(query, err)
 		}
-		if got := strings.Join(referencedLabels(e), " "); got != want {
+		all, _ := referencedLabels(e)
+		if got := strings.Join(all, " "); got != want {
 			t.Errorf("%s: got %q, want %q", query, got, want)
 		}
 	}

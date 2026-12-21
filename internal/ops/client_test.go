@@ -8,6 +8,8 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -147,5 +149,40 @@ func TestBigQueryLeavesRoom(t *testing.T) {
 	}
 	if most.Load() != 6 || calls.Load() != 30 {
 		t.Errorf("%d calls at once, %d in total", most.Load(), calls.Load())
+	}
+}
+
+// TestRelatedFixture reads an answer that was recorded in the lab.
+func TestRelatedFixture(t *testing.T) {
+	want, err := os.ReadFile("../../testdata/fixtures/relationships.request.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	answer, err := os.ReadFile("../../testdata/fixtures/relationships.response.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var in, wanted any
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			t.Error(err)
+		}
+		json.Unmarshal(want, &wanted)
+		if !strings.HasSuffix(r.URL.Path, "/api/resources/bulk/relationships") || !reflect.DeepEqual(in, wanted) {
+			t.Errorf("%s asked for %v", r.URL.Path, in)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(answer)
+	}))
+	defer srv.Close()
+	c := NewClient(Config{Host: srv.URL, Token: StaticToken("t")})
+	q := ResourceQuery{AdapterKind: []string{"VMWARE"}, ResourceKind: []string{"VirtualMachine"}, ResourceState: []string{"STARTED"}}
+	got, more, err := c.Related(t.Context(), "DESCENDANT", []string{"3a0b7de0-a1cf-439d-af10-139526b7de49"}, q, 1000, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The recording was cut to its first two resources of 33.
+	if len(got) != 2 || !more || got[0].Key.Name != "runtime-01-xqwbc" || got[0].Key.ResourceKind != "VirtualMachine" {
+		t.Errorf("got %d, more %v: %+v", len(got), more, got)
 	}
 }
