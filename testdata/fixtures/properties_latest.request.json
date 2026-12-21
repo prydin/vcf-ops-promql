@@ -1,0 +1,10 @@
+{
+  "resourceIds": [
+    "1aa72451-545f-4f56-b951-633998620019",
+    "5efc3a54-59a5-4f04-a16e-3207205db07d"
+  ],
+  "propertyKeys": [
+    "summary|runtime|powerState",
+    "config|hardware|numCpu"
+  ]
+}

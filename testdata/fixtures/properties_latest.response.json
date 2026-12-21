@@ -1,0 +1,54 @@
+{
+  "values": [
+    {
+      "resourceId": "5efc3a54-59a5-4f04-a16e-3207205db07d",
+      "property-contents": {
+        "property-content": [
+          {
+            "statKey": "config|hardware|numCpu",
+            "timestamps": [
+              1794605338435
+            ],
+            "data": [
+              2.0
+            ]
+          },
+          {
+            "statKey": "summary|runtime|powerState",
+            "timestamps": [
+              1794605338435
+            ],
+            "values": [
+              "Powered On"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "resourceId": "1aa72451-545f-4f56-b951-633998620019",
+      "property-contents": {
+        "property-content": [
+          {
+            "statKey": "config|hardware|numCpu",
+            "timestamps": [
+              1790983356798
+            ],
+            "data": [
+              4.0
+            ]
+          },
+          {
+            "statKey": "summary|runtime|powerState",
+            "timestamps": [
+              1790983356798
+            ],
+            "values": [
+              "Powered On"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

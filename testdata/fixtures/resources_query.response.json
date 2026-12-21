@@ -1,0 +1,532 @@
+{
+  "pageInfo": {
+    "totalCount": 28,
+    "page": 0,
+    "pageSize": 3
+  },
+  "links": [
+    {
+      "href": "/suite-api/api/resources/query?page=0&amp;pageSize=3",
+      "rel": "SELF",
+      "name": "current"
+    },
+    {
+      "href": "/suite-api/api/resources/query?page=1&amp;pageSize=3",
+      "rel": "NEXT",
+      "name": "next"
+    },
+    {
+      "href": "/suite-api/api/resources/query?page=0&amp;pageSize=3",
+      "rel": "RELATED",
+      "name": "first"
+    },
+    {
+      "href": "/suite-api/api/resources/query?page=9&amp;pageSize=3",
+      "rel": "RELATED",
+      "name": "last"
+    }
+  ],
+  "resourceList": [
+    {
+      "creationTime": 1790983069352,
+      "resourceKey": {
+        "name": "runtime-01-xqwbc",
+        "adapterKindKey": "VMWARE",
+        "resourceKindKey": "VirtualMachine",
+        "resourceIdentifiers": [
+          {
+            "identifierType": {
+              "name": "isPingEnabled",
+              "dataType": "STRING",
+              "isPartOfUniqueness": false
+            },
+            "value": ""
+          },
+          {
+            "identifierType": {
+              "name": "VMEntityInstanceUUID",
+              "dataType": "STRING",
+              "isPartOfUniqueness": false
+            },
+            "value": "2b4b5c9e-bdd2-4bcf-9135-4f05a82881b3"
+          },
+          {
+            "identifierType": {
+              "name": "VMEntityName",
+              "dataType": "STRING",
+              "isPartOfUniqueness": false
+            },
+            "value": "runtime-01-xqwbc"
+          },
+          {
+            "identifierType": {
+              "name": "VMEntityObjectID",
+              "dataType": "STRING",
+              "isPartOfUniqueness": true
+            },
+            "value": "vm-41"
+          },
+          {
+            "identifierType": {
+              "name": "VMEntityVCID",
+              "dataType": "STRING",
+              "isPartOfUniqueness": true
+            },
+            "value": "0b652f57-9125-4160-b886-3a952b633db4"
+          },
+          {
+            "identifierType": {
+              "name": "VMServiceMonitoringEnabled",
+              "dataType": "STRING",
+              "isPartOfUniqueness": false
+            },
+            "value": ""
+          }
+        ]
+      },
+      "resourceStatusStates": [
+        {
+          "adapterInstanceId": "708daabc-99b5-43c4-bb73-d1dd50749792",
+          "resourceStatus": "DATA_RECEIVING",
+          "resourceState": "STARTED",
+          "statusMessage": ""
+        },
+        {
+          "adapterInstanceId": "c8bb6cf5-a662-45b3-9bab-48cfb0aec62f",
+          "resourceStatus": "DATA_RECEIVING",
+          "resourceState": "STARTED",
+          "statusMessage": ""
+        },
+        {
+          "adapterInstanceId": "4b277497-4176-4ad8-a15c-6bcc8804b61c",
+          "resourceStatus": "DATA_RECEIVING",
+          "resourceState": "STARTED",
+          "statusMessage": ""
+        }
+      ],
+      "resourceHealth": "RED",
+      "resourceHealthValue": 25.0,
+      "dtEnabled": true,
+      "badges": [
+        {
+          "type": "CAPACITY_REMAINING",
+          "color": "ORANGE",
+          "score": 4.403689479322566
+        },
+        {
+          "type": "TIME_REMAINING",
+          "color": "GREEN",
+          "score": 163.0
+        },
+        {
+          "type": "WORKLOAD",
+          "color": "GREEN",
+          "score": 66.33546511332196
+        },
+        {
+          "type": "HEALTH",
+          "color": "RED",
+          "score": 25.0
+        },
+        {
+          "type": "RISK",
+          "color": "GREEN",
+          "score": 0.0
+        },
+        {
+          "type": "COMPLIANCE",
+          "color": "GREY",
+          "score": -1.0
+        },
+        {
+          "type": "EFFICIENCY",
+          "color": "GREEN",
+          "score": 100.0
+        }
+      ],
+      "relatedResources": [],
+      "links": [
+        {
+          "href": "/suite-api/api/resources/099fbfe3-0619-4992-bd3d-0a85b1142cf1",
+          "rel": "SELF",
+          "name": "linkToSelf"
+        },
+        {
+          "href": "/suite-api/api/resources/099fbfe3-0619-4992-bd3d-0a85b1142cf1/relationships",
+          "rel": "RELATED",
+          "name": "relationsOfResource"
+        },
+        {
+          "href": "/suite-api/api/resources/099fbfe3-0619-4992-bd3d-0a85b1142cf1/properties",
+          "rel": "RELATED",
+          "name": "propertiesOfResource"
+        },
+        {
+          "href": "/suite-api/api/alerts?resourceId=099fbfe3-0619-4992-bd3d-0a85b1142cf1",
+          "rel": "RELATED",
+          "name": "alertsOfResource"
+        },
+        {
+          "href": "/suite-api/api/symptoms?resourceId=099fbfe3-0619-4992-bd3d-0a85b1142cf1",
+          "rel": "RELATED",
+          "name": "symptomsOfResource"
+        },
+        {
+          "href": "/suite-api/api/resources/099fbfe3-0619-4992-bd3d-0a85b1142cf1/statkeys",
+          "rel": "RELATED",
+          "name": "statKeysOfResource"
+        },
+        {
+          "href": "/suite-api/api/resources/099fbfe3-0619-4992-bd3d-0a85b1142cf1/stats/latest",
+          "rel": "RELATED",
+          "name": "latestStatsOfResource"
+        },
+        {
+          "href": "/suite-api/api/resources/099fbfe3-0619-4992-bd3d-0a85b1142cf1/properties",
+          "rel": "RELATED",
+          "name": "latestPropertiesOfResource"
+        },
+        {
+          "href": "/suite-api/api/credentials/",
+          "rel": "RELATED",
+          "name": "credentialsOfResource"
+        }
+      ],
+      "identifier": "099fbfe3-0619-4992-bd3d-0a85b1142cf1"
+    },
+    {
+      "creationTime": 1790983069352,
+      "resourceKey": {
+        "name": "nsx-app-01",
+        "adapterKindKey": "VMWARE",
+        "resourceKindKey": "VirtualMachine",
+        "resourceIdentifiers": [
+          {
+            "identifierType": {
+              "name": "isPingEnabled",
+              "dataType": "STRING",
+              "isPartOfUniqueness": false
+            },
+            "value": ""
+          },
+          {
+            "identifierType": {
+              "name": "VMEntityInstanceUUID",
+              "dataType": "STRING",
+              "isPartOfUniqueness": false
+            },
+            "value": "501fa5db-9bfa-bfd5-a09e-1b01b99beaef"
+          },
+          {
+            "identifierType": {
+              "name": "VMEntityName",
+              "dataType": "STRING",
+              "isPartOfUniqueness": false
+            },
+            "value": "nsx-app-01"
+          },
+          {
+            "identifierType": {
+              "name": "VMEntityObjectID",
+              "dataType": "STRING",
+              "isPartOfUniqueness": true
+            },
+            "value": "vm-35"
+          },
+          {
+            "identifierType": {
+              "name": "VMEntityVCID",
+              "dataType": "STRING",
+              "isPartOfUniqueness": true
+            },
+            "value": "0b652f57-9125-4160-b886-3a952b633db4"
+          },
+          {
+            "identifierType": {
+              "name": "VMServiceMonitoringEnabled",
+              "dataType": "STRING",
+              "isPartOfUniqueness": false
+            },
+            "value": ""
+          }
+        ]
+      },
+      "resourceStatusStates": [
+        {
+          "adapterInstanceId": "708daabc-99b5-43c4-bb73-d1dd50749792",
+          "resourceStatus": "DATA_RECEIVING",
+          "resourceState": "STARTED",
+          "statusMessage": ""
+        },
+        {
+          "adapterInstanceId": "c8bb6cf5-a662-45b3-9bab-48cfb0aec62f",
+          "resourceStatus": "DATA_RECEIVING",
+          "resourceState": "STARTED",
+          "statusMessage": ""
+        },
+        {
+          "adapterInstanceId": "4b277497-4176-4ad8-a15c-6bcc8804b61c",
+          "resourceStatus": "DATA_RECEIVING",
+          "resourceState": "STARTED",
+          "statusMessage": ""
+        }
+      ],
+      "resourceHealth": "ORANGE",
+      "resourceHealthValue": 50.0,
+      "dtEnabled": true,
+      "badges": [
+        {
+          "type": "CAPACITY_REMAINING",
+          "color": "YELLOW",
+          "score": 7.799562128983932
+        },
+        {
+          "type": "TIME_REMAINING",
+          "color": "GREEN",
+          "score": 366.0
+        },
+        {
+          "type": "WORKLOAD",
+          "color": "YELLOW",
+          "score": 87.53145085440742
+        },
+        {
+          "type": "HEALTH",
+          "color": "ORANGE",
+          "score": 50.0
+        },
+        {
+          "type": "RISK",
+          "color": "GREEN",
+          "score": 0.0
+        },
+        {
+          "type": "COMPLIANCE",
+          "color": "GREY",
+          "score": -1.0
+        },
+        {
+          "type": "EFFICIENCY",
+          "color": "GREEN",
+          "score": 100.0
+        }
+      ],
+      "relatedResources": [],
+      "links": [
+        {
+          "href": "/suite-api/api/resources/0ad18f4b-2038-4589-98d4-f13a5328776a",
+          "rel": "SELF",
+          "name": "linkToSelf"
+        },
+        {
+          "href": "/suite-api/api/resources/0ad18f4b-2038-4589-98d4-f13a5328776a/relationships",
+          "rel": "RELATED",
+          "name": "relationsOfResource"
+        },
+        {
+          "href": "/suite-api/api/resources/0ad18f4b-2038-4589-98d4-f13a5328776a/properties",
+          "rel": "RELATED",
+          "name": "propertiesOfResource"
+        },
+        {
+          "href": "/suite-api/api/alerts?resourceId=0ad18f4b-2038-4589-98d4-f13a5328776a",
+          "rel": "RELATED",
+          "name": "alertsOfResource"
+        },
+        {
+          "href": "/suite-api/api/symptoms?resourceId=0ad18f4b-2038-4589-98d4-f13a5328776a",
+          "rel": "RELATED",
+          "name": "symptomsOfResource"
+        },
+        {
+          "href": "/suite-api/api/resources/0ad18f4b-2038-4589-98d4-f13a5328776a/statkeys",
+          "rel": "RELATED",
+          "name": "statKeysOfResource"
+        },
+        {
+          "href": "/suite-api/api/resources/0ad18f4b-2038-4589-98d4-f13a5328776a/stats/latest",
+          "rel": "RELATED",
+          "name": "latestStatsOfResource"
+        },
+        {
+          "href": "/suite-api/api/resources/0ad18f4b-2038-4589-98d4-f13a5328776a/properties",
+          "rel": "RELATED",
+          "name": "latestPropertiesOfResource"
+        },
+        {
+          "href": "/suite-api/api/credentials/",
+          "rel": "RELATED",
+          "name": "credentialsOfResource"
+        }
+      ],
+      "identifier": "0ad18f4b-2038-4589-98d4-f13a5328776a"
+    },
+    {
+      "creationTime": 1796751247819,
+      "resourceKey": {
+        "name": "demo-123",
+        "adapterKindKey": "VMWARE",
+        "resourceKindKey": "VirtualMachine",
+        "resourceIdentifiers": [
+          {
+            "identifierType": {
+              "name": "isPingEnabled",
+              "dataType": "STRING",
+              "isPartOfUniqueness": false
+            },
+            "value": ""
+          },
+          {
+            "identifierType": {
+              "name": "VMEntityInstanceUUID",
+              "dataType": "STRING",
+              "isPartOfUniqueness": false
+            },
+            "value": "d28908f3-70d8-4cec-ad74-57ab4165d37c"
+          },
+          {
+            "identifierType": {
+              "name": "VMEntityName",
+              "dataType": "STRING",
+              "isPartOfUniqueness": false
+            },
+            "value": "demo-123"
+          },
+          {
+            "identifierType": {
+              "name": "VMEntityObjectID",
+              "dataType": "STRING",
+              "isPartOfUniqueness": true
+            },
+            "value": "vm-10245"
+          },
+          {
+            "identifierType": {
+              "name": "VMEntityVCID",
+              "dataType": "STRING",
+              "isPartOfUniqueness": true
+            },
+            "value": "0b652f57-9125-4160-b886-3a952b633db4"
+          },
+          {
+            "identifierType": {
+              "name": "VMServiceMonitoringEnabled",
+              "dataType": "STRING",
+              "isPartOfUniqueness": false
+            },
+            "value": ""
+          }
+        ]
+      },
+      "resourceStatusStates": [
+        {
+          "adapterInstanceId": "708daabc-99b5-43c4-bb73-d1dd50749792",
+          "resourceStatus": "DATA_RECEIVING",
+          "resourceState": "STARTED",
+          "statusMessage": ""
+        },
+        {
+          "adapterInstanceId": "c8bb6cf5-a662-45b3-9bab-48cfb0aec62f",
+          "resourceStatus": "DATA_RECEIVING",
+          "resourceState": "STARTED",
+          "statusMessage": ""
+        },
+        {
+          "adapterInstanceId": "4b277497-4176-4ad8-a15c-6bcc8804b61c",
+          "resourceStatus": "DATA_RECEIVING",
+          "resourceState": "STARTED",
+          "statusMessage": ""
+        }
+      ],
+      "resourceHealth": "GREEN",
+      "resourceHealthValue": 100.0,
+      "dtEnabled": true,
+      "badges": [
+        {
+          "type": "CAPACITY_REMAINING",
+          "color": "GREEN",
+          "score": 20.998721557198508
+        },
+        {
+          "type": "TIME_REMAINING",
+          "color": "GREEN",
+          "score": 366.0
+        },
+        {
+          "type": "WORKLOAD",
+          "color": "GREEN",
+          "score": 29.94084358215332
+        },
+        {
+          "type": "HEALTH",
+          "color": "GREEN",
+          "score": 100.0
+        },
+        {
+          "type": "RISK",
+          "color": "GREEN",
+          "score": 0.0
+        },
+        {
+          "type": "COMPLIANCE",
+          "color": "GREY",
+          "score": -1.0
+        },
+        {
+          "type": "EFFICIENCY",
+          "color": "GREEN",
+          "score": 100.0
+        }
+      ],
+      "relatedResources": [],
+      "links": [
+        {
+          "href": "/suite-api/api/resources/1035d07f-f98d-4177-9b9e-93e3056764f1",
+          "rel": "SELF",
+          "name": "linkToSelf"
+        },
+        {
+          "href": "/suite-api/api/resources/1035d07f-f98d-4177-9b9e-93e3056764f1/relationships",
+          "rel": "RELATED",
+          "name": "relationsOfResource"
+        },
+        {
+          "href": "/suite-api/api/resources/1035d07f-f98d-4177-9b9e-93e3056764f1/properties",
+          "rel": "RELATED",
+          "name": "propertiesOfResource"
+        },
+        {
+          "href": "/suite-api/api/alerts?resourceId=1035d07f-f98d-4177-9b9e-93e3056764f1",
+          "rel": "RELATED",
+          "name": "alertsOfResource"
+        },
+        {
+          "href": "/suite-api/api/symptoms?resourceId=1035d07f-f98d-4177-9b9e-93e3056764f1",
+          "rel": "RELATED",
+          "name": "symptomsOfResource"
+        },
+        {
+          "href": "/suite-api/api/resources/1035d07f-f98d-4177-9b9e-93e3056764f1/statkeys",
+          "rel": "RELATED",
+          "name": "statKeysOfResource"
+        },
+        {
+          "href": "/suite-api/api/resources/1035d07f-f98d-4177-9b9e-93e3056764f1/stats/latest",
+          "rel": "RELATED",
+          "name": "latestStatsOfResource"
+        },
+        {
+          "href": "/suite-api/api/resources/1035d07f-f98d-4177-9b9e-93e3056764f1/properties",
+          "rel": "RELATED",
+          "name": "latestPropertiesOfResource"
+        },
+        {
+          "href": "/suite-api/api/credentials/",
+          "rel": "RELATED",
+          "name": "credentialsOfResource"
+        }
+      ],
+      "identifier": "1035d07f-f98d-4177-9b9e-93e3056764f1"
+    }
+  ]
+}

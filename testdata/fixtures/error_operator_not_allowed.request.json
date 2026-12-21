@@ -1,0 +1,12 @@
+{
+  "propertyConditions": {
+    "conjunctionOperator": "AND",
+    "conditions": [
+      {
+        "key": "summary|runtime|powerState",
+        "operator": "REGEX",
+        "stringValue": "x"
+      }
+    ]
+  }
+}

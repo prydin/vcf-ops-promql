@@ -1,0 +1,17 @@
+{
+  "relationshipType": "DESCENDANT",
+  "resourceIds": [
+    "3a0b7de0-a1cf-439d-af10-139526b7de49"
+  ],
+  "resourceQuery": {
+    "adapterKind": [
+      "VMWARE"
+    ],
+    "resourceKind": [
+      "VirtualMachine"
+    ],
+    "resourceState": [
+      "STARTED"
+    ]
+  }
+}

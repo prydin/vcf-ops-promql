@@ -15,7 +15,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fatal(fmt.Errorf("usage: probe login|call|logout"))
+		fatal(fmt.Errorf("usage: probe login|call|run|logout"))
 	}
 	var err error
 	switch os.Args[1] {
@@ -23,6 +23,12 @@ func main() {
 		err = login(os.Args[2:])
 	case "call":
 		err = call(os.Args[2:])
+	case "run":
+		which := ""
+		if len(os.Args) > 2 {
+			which = os.Args[2]
+		}
+		err = run(which)
 	case "logout":
 		err = logout()
 	default:

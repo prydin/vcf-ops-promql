@@ -1,0 +1,12 @@
+{
+  "type": "Error",
+  "message": "Invalid request... #1 violations found.",
+  "validationFailures": [
+    {
+      "failureMessage": "Invalid value for parameter propertyConditions. Allowed values of compare operator when 'stringValue' is specified are: EQ, NOT_EQ, CONTAINS, NOT_CONTAINS",
+      "violationPath": "propertyConditions"
+    }
+  ],
+  "httpStatusCode": 400,
+  "apiErrorCode": 400
+}

@@ -1,0 +1,40 @@
+{
+  "values": [
+    {
+      "resourceId": "5efc3a54-59a5-4f04-a16e-3207205db07d",
+      "stat-list": {
+        "stat": [
+          {
+            "timestamps": [
+              1797868198895
+            ],
+            "statKey": {
+              "key": "cpu|usage_average"
+            },
+            "data": [
+              0.7960000038146973
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "resourceId": "1aa72451-545f-4f56-b951-633998620019",
+      "stat-list": {
+        "stat": [
+          {
+            "timestamps": [
+              1797868198895
+            ],
+            "statKey": {
+              "key": "cpu|usage_average"
+            },
+            "data": [
+              16.181333541870117
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

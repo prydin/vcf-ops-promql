@@ -22,4 +22,10 @@ go run ./cmd/probe call GET /api/versions/current
 `call` sends one request with the saved token. It allows GET and the read-only
 POST query endpoints only. `logout` releases the token and deletes the session file.
 
+```powershell
+go run ./cmd/probe run
+```
+
+`run` repeats the Phase 0 tests with the saved token. Add `query`, `data` or `edge` for one part.
+
 `--insecure` skips TLS certificate checks, for labs with self-signed certificates.

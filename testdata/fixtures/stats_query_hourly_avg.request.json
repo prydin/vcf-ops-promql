@@ -1,0 +1,13 @@
+{
+  "resourceId": [
+    "1aa72451-545f-4f56-b951-633998620019"
+  ],
+  "statKey": [
+    "cpu|usage_average"
+  ],
+  "begin": 1797846814223,
+  "end": 1797868414223,
+  "rollUpType": "AVG",
+  "intervalType": "HOURS",
+  "intervalQuantifier": 1
+}

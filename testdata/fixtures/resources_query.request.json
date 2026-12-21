@@ -1,0 +1,22 @@
+{
+  "adapterKind": [
+    "VMWARE"
+  ],
+  "resourceKind": [
+    "VirtualMachine"
+  ],
+  "propertyConditions": {
+    "conjunctionOperator": "OR",
+    "conditions": [
+      {
+        "key": "summary|runtime|powerState",
+        "operator": "EQ",
+        "stringValue": "Powered On"
+      },
+      {
+        "key": "config|policy_name",
+        "operator": "NOT_EXISTS"
+      }
+    ]
+  }
+}

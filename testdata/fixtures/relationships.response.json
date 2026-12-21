@@ -1,0 +1,214 @@
+{
+  "pageInfo": {
+    "totalCount": 33,
+    "page": 0,
+    "pageSize": 2
+  },
+  "relationshipType": "DESCENDANT",
+  "resourcesRelations": [
+    {
+      "resource": {
+        "creationTime": 1790983069352,
+        "resourceKey": {
+          "name": "runtime-01-xqwbc",
+          "adapterKindKey": "VMWARE",
+          "resourceKindKey": "VirtualMachine",
+          "resourceIdentifiers": [
+            {
+              "identifierType": {
+                "name": "isPingEnabled",
+                "dataType": "STRING",
+                "isPartOfUniqueness": false
+              },
+              "value": ""
+            },
+            {
+              "identifierType": {
+                "name": "VMEntityInstanceUUID",
+                "dataType": "STRING",
+                "isPartOfUniqueness": false
+              },
+              "value": "2b4b5c9e-bdd2-4bcf-9135-4f05a82881b3"
+            },
+            {
+              "identifierType": {
+                "name": "VMEntityName",
+                "dataType": "STRING",
+                "isPartOfUniqueness": false
+              },
+              "value": "runtime-01-xqwbc"
+            },
+            {
+              "identifierType": {
+                "name": "VMEntityObjectID",
+                "dataType": "STRING",
+                "isPartOfUniqueness": true
+              },
+              "value": "vm-41"
+            },
+            {
+              "identifierType": {
+                "name": "VMEntityVCID",
+                "dataType": "STRING",
+                "isPartOfUniqueness": true
+              },
+              "value": "0b652f57-9125-4160-b886-3a952b633db4"
+            },
+            {
+              "identifierType": {
+                "name": "VMServiceMonitoringEnabled",
+                "dataType": "STRING",
+                "isPartOfUniqueness": false
+              },
+              "value": ""
+            }
+          ]
+        },
+        "resourceStatusStates": [
+          {
+            "adapterInstanceId": "708daabc-99b5-43c4-bb73-d1dd50749792",
+            "resourceStatus": "DATA_RECEIVING",
+            "resourceState": "STARTED",
+            "statusMessage": ""
+          },
+          {
+            "adapterInstanceId": "c8bb6cf5-a662-45b3-9bab-48cfb0aec62f",
+            "resourceStatus": "DATA_RECEIVING",
+            "resourceState": "STARTED",
+            "statusMessage": ""
+          },
+          {
+            "adapterInstanceId": "4b277497-4176-4ad8-a15c-6bcc8804b61c",
+            "resourceStatus": "DATA_RECEIVING",
+            "resourceState": "STARTED",
+            "statusMessage": ""
+          }
+        ],
+        "resourceHealth": "RED",
+        "resourceHealthValue": 25.0,
+        "dtEnabled": true,
+        "badges": [],
+        "relatedResources": [
+          "3a0b7de0-a1cf-439d-af10-139526b7de49"
+        ],
+        "identifier": "099fbfe3-0619-4992-bd3d-0a85b1142cf1"
+      },
+      "relatedResources": [
+        "3a0b7de0-a1cf-439d-af10-139526b7de49"
+      ]
+    },
+    {
+      "resource": {
+        "creationTime": 1790983069352,
+        "resourceKey": {
+          "name": "nsx-app-01",
+          "adapterKindKey": "VMWARE",
+          "resourceKindKey": "VirtualMachine",
+          "resourceIdentifiers": [
+            {
+              "identifierType": {
+                "name": "isPingEnabled",
+                "dataType": "STRING",
+                "isPartOfUniqueness": false
+              },
+              "value": ""
+            },
+            {
+              "identifierType": {
+                "name": "VMEntityInstanceUUID",
+                "dataType": "STRING",
+                "isPartOfUniqueness": false
+              },
+              "value": "501fa5db-9bfa-bfd5-a09e-1b01b99beaef"
+            },
+            {
+              "identifierType": {
+                "name": "VMEntityName",
+                "dataType": "STRING",
+                "isPartOfUniqueness": false
+              },
+              "value": "nsx-app-01"
+            },
+            {
+              "identifierType": {
+                "name": "VMEntityObjectID",
+                "dataType": "STRING",
+                "isPartOfUniqueness": true
+              },
+              "value": "vm-35"
+            },
+            {
+              "identifierType": {
+                "name": "VMEntityVCID",
+                "dataType": "STRING",
+                "isPartOfUniqueness": true
+              },
+              "value": "0b652f57-9125-4160-b886-3a952b633db4"
+            },
+            {
+              "identifierType": {
+                "name": "VMServiceMonitoringEnabled",
+                "dataType": "STRING",
+                "isPartOfUniqueness": false
+              },
+              "value": ""
+            }
+          ]
+        },
+        "resourceStatusStates": [
+          {
+            "adapterInstanceId": "708daabc-99b5-43c4-bb73-d1dd50749792",
+            "resourceStatus": "DATA_RECEIVING",
+            "resourceState": "STARTED",
+            "statusMessage": ""
+          },
+          {
+            "adapterInstanceId": "c8bb6cf5-a662-45b3-9bab-48cfb0aec62f",
+            "resourceStatus": "DATA_RECEIVING",
+            "resourceState": "STARTED",
+            "statusMessage": ""
+          },
+          {
+            "adapterInstanceId": "4b277497-4176-4ad8-a15c-6bcc8804b61c",
+            "resourceStatus": "DATA_RECEIVING",
+            "resourceState": "STARTED",
+            "statusMessage": ""
+          }
+        ],
+        "resourceHealth": "ORANGE",
+        "resourceHealthValue": 50.0,
+        "dtEnabled": true,
+        "badges": [],
+        "relatedResources": [
+          "3a0b7de0-a1cf-439d-af10-139526b7de49"
+        ],
+        "identifier": "0ad18f4b-2038-4589-98d4-f13a5328776a"
+      },
+      "relatedResources": [
+        "3a0b7de0-a1cf-439d-af10-139526b7de49"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "href": "/suite-api/api/resources/bulk/relationships?page=0&amp;pageSize=2",
+      "rel": "SELF",
+      "name": "current"
+    },
+    {
+      "href": "/suite-api/api/resources/bulk/relationships?page=1&amp;pageSize=2",
+      "rel": "NEXT",
+      "name": "next"
+    },
+    {
+      "href": "/suite-api/api/resources/bulk/relationships?page=0&amp;pageSize=2",
+      "rel": "RELATED",
+      "name": "first"
+    },
+    {
+      "href": "/suite-api/api/resources/bulk/relationships?page=16&amp;pageSize=2",
+      "rel": "RELATED",
+      "name": "last"
+    }
+  ]
+}
