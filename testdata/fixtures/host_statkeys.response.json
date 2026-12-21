@@ -1,0 +1,112 @@
+{
+ "resourceTypeAttributes": [
+  {
+   "key": "storagePath|storagePathName",
+   "name": "Storage Path|Name",
+   "description": "Storage Path name",
+   "defaultMonitored": false,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "dataType": "STRING",
+   "dataType2": "STRING",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "net|usage_average",
+   "name": "Network|Usage Rate",
+   "description": "The sum of the data transmitted and received for all the NIC instances of the host or virtual machine",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "unit": "KBps",
+   "dataType2": "FLOAT",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "health|reports|memory|reservationState",
+   "name": "Health|Reports|Memory Health|Reservation State",
+   "description": "Green: Memory is available for reservation; Red: Host is at risk of running out of reservable memory and may enter a bad state.",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "dataType": "STRING",
+   "dataType2": "STRING",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "health|reports|hostd|state",
+   "name": "Health|Reports|HostD Health|State",
+   "description": "State of the HostD Service on this host. Possible values are \"Responsive\",\"Running\" and \"Not Running\".",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "dataType": "STRING",
+   "dataType2": "STRING",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "System Attributes|health",
+   "name": "VCF Operations Generated|Self - Health Score",
+   "description": "Self - Health Score",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "dataType": "INTEGER",
+   "dataType2": "INTEGER",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "health|reports|vpxa|configStatus",
+   "name": "Health|Reports|VPXA Health|Config Status",
+   "description": "Green: No issues; Gray: Agent not connected to HostD; Yellow: License issue; Red: No heartbeats, config save failed.",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "dataType": "STRING",
+   "dataType2": "STRING",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "health|reports|memory|hardwareState",
+   "name": "Health|Reports|Memory Health|Hardware State",
+   "description": "Green: MCEs are under healthy threshold; Yellow: EWMA &gt; MCERateYellow (20) or uncorrected &gt; MCEUncorrYellow (1); Red: EWMA &gt; MCERateRed (1200) or uncorrected &gt; MCEUncorrRed (10).",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "dataType": "STRING",
+   "dataType2": "STRING",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "cpu|usage_average",
+   "name": "CPU|(DEP) Usage",
+   "description": "This metric has been deprecated. Use the two utilization metrics instead.",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "unit": "%",
+   "dataType2": "FLOAT",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "mem|usage_average",
+   "name": "Memory|Usage",
+   "description": "Memory currently in use as a percentage of total available memory",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "unit": "%",
+   "dataType2": "FLOAT",
+   "monitoring": false,
+   "property": false
+  }
+ ]
+}

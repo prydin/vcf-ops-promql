@@ -1,0 +1,260 @@
+{
+ "resourcePropertiesList": [
+  {
+   "resourceId": "5efc3a54-59a5-4f04-a16e-3207205db07d",
+   "property": [
+    {
+     "name": "virtualDisk:scsi0:0|label",
+     "value": "Hard disk 1"
+    },
+    {
+     "name": "config|hardware|numCpu",
+     "value": "2.0"
+    },
+    {
+     "name": "summary|guest|fullName",
+     "value": "Ubuntu Linux (64-bit)"
+    },
+    {
+     "name": "summary|folder",
+     "value": ""
+    },
+    {
+     "name": "summary|parentCluster",
+     "value": "vcf-lab-cl-01"
+    },
+    {
+     "name": "config|policy_name",
+     "value": "vSAN ESA Auto RAID Policy"
+    },
+    {
+     "name": "summary|runtime|powerState",
+     "value": "Powered On"
+    }
+   ]
+  },
+  {
+   "resourceId": "cafba96a-1936-4d57-961f-d189691fcadc",
+   "property": [
+    {
+     "name": "virtualDisk:scsi0:0|label",
+     "value": "Hard disk 1"
+    },
+    {
+     "name": "config|hardware|numCpu",
+     "value": "2.0"
+    },
+    {
+     "name": "summary|guest|fullName",
+     "value": "Ubuntu Linux (64-bit)"
+    },
+    {
+     "name": "summary|folder",
+     "value": ""
+    },
+    {
+     "name": "summary|parentCluster",
+     "value": "vcf-lab-cl-01"
+    },
+    {
+     "name": "summary|runtime|powerState",
+     "value": "Powered Off"
+    }
+   ]
+  },
+  {
+   "resourceId": "053cd10a-fab6-4799-a4ba-6a65ecabf13a",
+   "property": [
+    {
+     "name": "virtualDisk:scsi0:0|label",
+     "value": "Hard disk 1"
+    },
+    {
+     "name": "config|hardware|numCpu",
+     "value": "2.0"
+    },
+    {
+     "name": "summary|guest|fullName",
+     "value": "Ubuntu Linux (64-bit)"
+    },
+    {
+     "name": "summary|folder",
+     "value": ""
+    },
+    {
+     "name": "summary|parentCluster",
+     "value": ""
+    },
+    {
+     "name": "config|policy_name",
+     "value": "vSAN ESA Auto RAID Policy"
+    },
+    {
+     "name": "summary|runtime|powerState",
+     "value": "Unknown"
+    }
+   ]
+  },
+  {
+   "resourceId": "099fbfe3-0619-4992-bd3d-0a85b1142cf1",
+   "property": [
+    {
+     "name": "virtualDisk:scsi0:0|label",
+     "value": "Hard disk 1"
+    },
+    {
+     "name": "config|hardware|numCpu",
+     "value": "4.0"
+    },
+    {
+     "name": "summary|guest|fullName",
+     "value": "VMware Photon OS (64-bit)"
+    },
+    {
+     "name": "summary|folder",
+     "value": "vcf-management-services"
+    },
+    {
+     "name": "summary|parentCluster",
+     "value": "vcf-lab-cl-01"
+    },
+    {
+     "name": "config|policy_name",
+     "value": "vSAN ESA Auto RAID Policy"
+    },
+    {
+     "name": "summary|runtime|powerState",
+     "value": "Powered On"
+    }
+   ]
+  },
+  {
+   "resourceId": "a2f45175-d5c5-4cc1-92f9-c13da64aaeb0",
+   "property": [
+    {
+     "name": "virtualDisk:scsi0:0|label",
+     "value": "Hard disk 1"
+    },
+    {
+     "name": "config|hardware|numCpu",
+     "value": "2.0"
+    },
+    {
+     "name": "summary|guest|fullName",
+     "value": "none"
+    },
+    {
+     "name": "summary|folder",
+     "value": "user-templates"
+    },
+    {
+     "name": "summary|parentCluster",
+     "value": "vcf-lab-cl-01"
+    },
+    {
+     "name": "config|policy_name",
+     "value": "vSAN ESA Auto RAID Policy"
+    },
+    {
+     "name": "summary|runtime|powerState",
+     "value": "Powered Off"
+    }
+   ]
+  },
+  {
+   "resourceId": "1aa72451-545f-4f56-b951-633998620019",
+   "property": [
+    {
+     "name": "virtualDisk:scsi0:0|label",
+     "value": "Hard disk 1"
+    },
+    {
+     "name": "config|hardware|numCpu",
+     "value": "4.0"
+    },
+    {
+     "name": "summary|guest|fullName",
+     "value": "VMware Photon OS (64-bit)"
+    },
+    {
+     "name": "summary|folder",
+     "value": "Discovered virtual machine"
+    },
+    {
+     "name": "summary|parentCluster",
+     "value": "vcf-lab-cl-01"
+    },
+    {
+     "name": "config|policy_name",
+     "value": "vSAN ESA Auto RAID Policy"
+    },
+    {
+     "name": "summary|runtime|powerState",
+     "value": "Powered On"
+    }
+   ]
+  },
+  {
+   "resourceId": "c2bc5cbe-131c-4f8e-a7d5-27c9aee7b2f6",
+   "property": [
+    {
+     "name": "virtualDisk:scsi0:0|label",
+     "value": "Hard disk 1"
+    },
+    {
+     "name": "config|hardware|numCpu",
+     "value": "2.0"
+    },
+    {
+     "name": "summary|guest|fullName",
+     "value": "Microsoft Windows Server 2019 (64-bit)"
+    },
+    {
+     "name": "summary|folder",
+     "value": "Discovered virtual machine"
+    },
+    {
+     "name": "summary|parentCluster",
+     "value": "vcf-lab-cl-01"
+    },
+    {
+     "name": "summary|runtime|powerState",
+     "value": "Powered On"
+    }
+   ]
+  },
+  {
+   "resourceId": "0ac99b2b-4693-4cb3-afbe-81166af27706",
+   "property": [
+    {
+     "name": "virtualDisk:scsi0:0|label",
+     "value": "Hard disk 1"
+    },
+    {
+     "name": "config|hardware|numCpu",
+     "value": "2.0"
+    },
+    {
+     "name": "summary|guest|fullName",
+     "value": "none"
+    },
+    {
+     "name": "summary|folder",
+     "value": ""
+    },
+    {
+     "name": "summary|parentCluster",
+     "value": "vcf-lab-cl-01"
+    },
+    {
+     "name": "config|policy_name",
+     "value": "vSAN ESA Auto RAID Policy"
+    },
+    {
+     "name": "summary|runtime|powerState",
+     "value": "Powered Off"
+    }
+   ]
+  }
+ ]
+}

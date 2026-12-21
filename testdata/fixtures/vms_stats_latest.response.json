@@ -1,0 +1,874 @@
+{
+ "values": [
+  {
+   "resourceId": "5efc3a54-59a5-4f04-a16e-3207205db07d",
+   "stat-list": {
+    "stat": [
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "diskspace|snapshot|used"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:0|numberReadAveraged_average"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871564384
+      ],
+      "statKey": {
+       "key": "System Attributes|health"
+      },
+      "data": [
+       79.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "net|usage_average"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871591000
+      ],
+      "statKey": {
+       "key": "RingBuffer|eth0|pktsRxOk"
+      },
+      "data": [
+       24395404.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "mem|usage_average"
+      },
+      "data": [
+       23.55910301208496
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "cpu|usage_average"
+      },
+      "data": [
+       0.7766666412353516
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:Aggregate of all instances|numberReadAveraged_average"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:Aggregate of all instances|usage"
+      },
+      "data": [
+       1.2666666507720947
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "resourceId": "cafba96a-1936-4d57-961f-d189691fcadc",
+   "stat-list": {
+    "stat": [
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "diskspace|snapshot|used"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797808798424
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:0|numberReadAveraged_average"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "System Attributes|health"
+      },
+      "data": [
+       99.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "net|usage_average"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797808798424
+      ],
+      "statKey": {
+       "key": "mem|usage_average"
+      },
+      "data": [
+       0.9900000095367432
+      ]
+     },
+     {
+      "timestamps": [
+       1797808798424
+      ],
+      "statKey": {
+       "key": "cpu|usage_average"
+      },
+      "data": [
+       0.36000001430511475
+      ]
+     },
+     {
+      "timestamps": [
+       1797808483417
+      ],
+      "statKey": {
+       "key": "virtualDisk:Aggregate of all instances|numberReadAveraged_average"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797808483417
+      ],
+      "statKey": {
+       "key": "virtualDisk:Aggregate of all instances|usage"
+      },
+      "data": [
+       1.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "resourceId": "053cd10a-fab6-4799-a4ba-6a65ecabf13a",
+   "stat-list": {
+    "stat": [
+     {
+      "timestamps": [
+       1797821815353
+      ],
+      "statKey": {
+       "key": "diskspace|snapshot|used"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797808798424
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:0|numberReadAveraged_average"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797822196522
+      ],
+      "statKey": {
+       "key": "System Attributes|health"
+      },
+      "data": [
+       -1.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797821815353
+      ],
+      "statKey": {
+       "key": "net|usage_average"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797535300000
+      ],
+      "statKey": {
+       "key": "RingBuffer|eth0|pktsRxOk"
+      },
+      "data": [
+       35595432.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797808798424
+      ],
+      "statKey": {
+       "key": "mem|usage_average"
+      },
+      "data": [
+       8.10111141204834
+      ]
+     },
+     {
+      "timestamps": [
+       1797808798424
+      ],
+      "statKey": {
+       "key": "cpu|usage_average"
+      },
+      "data": [
+       1.8211110830307007
+      ]
+     },
+     {
+      "timestamps": [
+       1797808483417
+      ],
+      "statKey": {
+       "key": "virtualDisk:Aggregate of all instances|numberReadAveraged_average"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797808483417
+      ],
+      "statKey": {
+       "key": "virtualDisk:Aggregate of all instances|usage"
+      },
+      "data": [
+       10.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "resourceId": "099fbfe3-0619-4992-bd3d-0a85b1142cf1",
+   "stat-list": {
+    "stat": [
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:1|numberReadAveraged_average"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:Aggregate of all instances|usage"
+      },
+      "data": [
+       2447.60009765625
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "diskspace|snapshot|used"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:0|numberReadAveraged_average"
+      },
+      "data": [
+       6.4666666984558105
+      ]
+     },
+     {
+      "timestamps": [
+       1797871564397
+      ],
+      "statKey": {
+       "key": "System Attributes|health"
+      },
+      "data": [
+       67.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "net|usage_average"
+      },
+      "data": [
+       1875.5999755859375
+      ]
+     },
+     {
+      "timestamps": [
+       1797871580000
+      ],
+      "statKey": {
+       "key": "RingBuffer|eth0|pktsRxOk"
+      },
+      "data": [
+       5147481600.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "mem|usage_average"
+      },
+      "data": [
+       64.07460021972656
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "cpu|usage_average"
+      },
+      "data": [
+       22.275999069213867
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:Aggregate of all instances|numberReadAveraged_average"
+      },
+      "data": [
+       6.4666666984558105
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "resourceId": "a2f45175-d5c5-4cc1-92f9-c13da64aaeb0",
+   "stat-list": {
+    "stat": [
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "diskspace|snapshot|used"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "System Attributes|health"
+      },
+      "data": [
+       79.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "net|usage_average"
+      },
+      "data": [
+       0.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "resourceId": "1aa72451-545f-4f56-b951-633998620019",
+   "stat-list": {
+    "stat": [
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "diskspace|snapshot|used"
+      },
+      "data": [
+       65.08804321289062
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:0|numberReadAveraged_average"
+      },
+      "data": [
+       0.13333334028720856
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:12|numberReadAveraged_average"
+      },
+      "data": [
+       0.06666667014360428
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:13|numberReadAveraged_average"
+      },
+      "data": [
+       0.06666667014360428
+      ]
+     },
+     {
+      "timestamps": [
+       1797871564398
+      ],
+      "statKey": {
+       "key": "System Attributes|health"
+      },
+      "data": [
+       58.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:4|numberReadAveraged_average"
+      },
+      "data": [
+       0.06666667014360428
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:3|numberReadAveraged_average"
+      },
+      "data": [
+       0.06666667014360428
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:15|numberReadAveraged_average"
+      },
+      "data": [
+       0.06666667014360428
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:2|numberReadAveraged_average"
+      },
+      "data": [
+       0.800000011920929
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "net|usage_average"
+      },
+      "data": [
+       505.20001220703125
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:14|numberReadAveraged_average"
+      },
+      "data": [
+       0.06666667014360428
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:5|numberReadAveraged_average"
+      },
+      "data": [
+       0.06666667014360428
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:1|numberReadAveraged_average"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871580000
+      ],
+      "statKey": {
+       "key": "RingBuffer|eth0|pktsRxOk"
+      },
+      "data": [
+       461187904.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:6|numberReadAveraged_average"
+      },
+      "data": [
+       0.06666667014360428
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:8|numberReadAveraged_average"
+      },
+      "data": [
+       0.06666667014360428
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "diskspace:98|snapshot:snapshot-1|used"
+      },
+      "data": [
+       65.08804321289062
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "mem|usage_average"
+      },
+      "data": [
+       69.8328857421875
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:11|numberReadAveraged_average"
+      },
+      "data": [
+       0.06666667014360428
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "cpu|usage_average"
+      },
+      "data": [
+       15.068666458129883
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:Aggregate of all instances|numberReadAveraged_average"
+      },
+      "data": [
+       1.7333333492279053
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:Aggregate of all instances|usage"
+      },
+      "data": [
+       768.2666625976562
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:9|numberReadAveraged_average"
+      },
+      "data": [
+       0.06666667014360428
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:10|numberReadAveraged_average"
+      },
+      "data": [
+       0.06666667014360428
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "resourceId": "c2bc5cbe-131c-4f8e-a7d5-27c9aee7b2f6",
+   "stat-list": {
+    "stat": [
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "diskspace|snapshot|used"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:scsi0:0|numberReadAveraged_average"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871564373
+      ],
+      "statKey": {
+       "key": "System Attributes|health"
+      },
+      "data": [
+       80.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "net|usage_average"
+      },
+      "data": [
+       1.2666666507720947
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "mem|usage_average"
+      },
+      "data": [
+       48.18924331665039
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "cpu|usage_average"
+      },
+      "data": [
+       1.5293333530426025
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:Aggregate of all instances|numberReadAveraged_average"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "virtualDisk:Aggregate of all instances|usage"
+      },
+      "data": [
+       227.1999969482422
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "resourceId": "0ac99b2b-4693-4cb3-afbe-81166af27706",
+   "stat-list": {
+    "stat": [
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "diskspace|snapshot|used"
+      },
+      "data": [
+       0.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "System Attributes|health"
+      },
+      "data": [
+       79.0
+      ]
+     },
+     {
+      "timestamps": [
+       1797871555361
+      ],
+      "statKey": {
+       "key": "net|usage_average"
+      },
+      "data": [
+       0.0
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

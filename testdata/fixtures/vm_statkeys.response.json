@@ -1,0 +1,147 @@
+{
+ "resourceTypeAttributes": [
+  {
+   "key": "cpu|readyPct",
+   "name": "CPU|Ready",
+   "description": "Percentage of CPU the VM is ready to run, but unable due to ESXi has no ready physical core to run it. High Ready value impacts VM performance",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "unit": "%",
+   "dataType2": "FLOAT",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "virtualDisk|usage",
+   "name": "Virtual Disk|Total Throughput",
+   "description": "Amount of data read from/written to storage in a second. This is averaged over the reporting period",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "unit": "KBps",
+   "dataType2": "FLOAT",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "mem|usage_average",
+   "name": "Memory|Usage",
+   "description": "Memory currently in use as a percentage of total available memory",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "unit": "%",
+   "dataType2": "FLOAT",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "Telegraf Availability",
+   "name": "Telegraf Availability",
+   "description": "Telegraf Agent Availability",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "dataType": "STRING",
+   "dataType2": "STRING",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "mem|swapped_average",
+   "name": "Memory|Swapped",
+   "description": "Amount of unreserved memory",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "unit": "KB",
+   "dataType2": "FLOAT",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "virtualDisk|numberReadAveraged_average",
+   "name": "Virtual Disk|Read IOPS",
+   "description": "Number of read operations per second. This is averaged over the reporting period",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "dataType2": "FLOAT",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "cpu|usage_average",
+   "name": "CPU|(DEP) Usage",
+   "description": "This metric has been deprecated. Use CPU Net Run (%) instead.",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "unit": "%",
+   "dataType2": "FLOAT",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "net|usage_average",
+   "name": "Network|Usage Rate",
+   "description": "The sum of the data transmitted and received for all the NIC instances of the host or virtual machine",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "unit": "KBps",
+   "dataType2": "FLOAT",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "diskspace|snapshot|used",
+   "name": "Disk Space|Snapshot|Virtual Machine used",
+   "description": "Disk space used by the virtual machine snapshot files. This is the space that can be potentially reclaimed if the snapshot is removed.",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "unit": "GB",
+   "dataType2": "FLOAT",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "summary|metering|partialPrice",
+   "name": "Summary|Metering|Partial price",
+   "description": "Shows whether the calculated price is partial for the resource",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "dataType": "STRING",
+   "dataType2": "STRING",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "summary|desktop_status",
+   "name": "Summary|Desktop Status",
+   "description": "Horizon View Desktop Status",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "dataType": "STRING",
+   "dataType2": "STRING",
+   "monitoring": false,
+   "property": false
+  },
+  {
+   "key": "System Attributes|health",
+   "name": "VCF Operations Generated|Self - Health Score",
+   "description": "Self - Health Score",
+   "defaultMonitored": true,
+   "rollupType": "NONE",
+   "instanceType": "INSTANCED",
+   "dataType": "INTEGER",
+   "dataType2": "INTEGER",
+   "monitoring": false,
+   "property": false
+  }
+ ]
+}

@@ -1,0 +1,476 @@
+{
+ "values": [
+  {
+   "resourceId": "5efc3a54-59a5-4f04-a16e-3207205db07d",
+   "property-contents": {
+    "property-content": [
+     {
+      "statKey": "config|hardware|numCpu",
+      "timestamps": [
+       1794605338435
+      ],
+      "data": [
+       2.0
+      ]
+     },
+     {
+      "statKey": "config|policy_name",
+      "timestamps": [
+       1794605338435
+      ],
+      "values": [
+       "vSAN ESA Auto RAID Policy"
+      ]
+     },
+     {
+      "statKey": "summary|folder",
+      "timestamps": [
+       1794605338435
+      ],
+      "values": [
+       ""
+      ]
+     },
+     {
+      "statKey": "summary|guest|fullName",
+      "timestamps": [
+       1797819362544
+      ],
+      "values": [
+       "Ubuntu Linux (64-bit)"
+      ]
+     },
+     {
+      "statKey": "summary|parentCluster",
+      "timestamps": [
+       1794605338435
+      ],
+      "values": [
+       "vcf-lab-cl-01"
+      ]
+     },
+     {
+      "statKey": "summary|runtime|powerState",
+      "timestamps": [
+       1794605338435
+      ],
+      "values": [
+       "Powered On"
+      ]
+     },
+     {
+      "statKey": "virtualDisk:scsi0:0|label",
+      "timestamps": [
+       1794605338435
+      ],
+      "values": [
+       "Hard disk 1"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "resourceId": "cafba96a-1936-4d57-961f-d189691fcadc",
+   "property-contents": {
+    "property-content": [
+     {
+      "statKey": "config|hardware|numCpu",
+      "timestamps": [
+       1796684517749
+      ],
+      "data": [
+       2.0
+      ]
+     },
+     {
+      "statKey": "summary|folder",
+      "timestamps": [
+       1796684517749
+      ],
+      "values": [
+       ""
+      ]
+     },
+     {
+      "statKey": "summary|guest|fullName",
+      "timestamps": [
+       1796684517749
+      ],
+      "values": [
+       "Ubuntu Linux (64-bit)"
+      ]
+     },
+     {
+      "statKey": "summary|parentCluster",
+      "timestamps": [
+       1797822177362
+      ],
+      "values": [
+       "vcf-lab-cl-01"
+      ]
+     },
+     {
+      "statKey": "summary|runtime|powerState",
+      "timestamps": [
+       1797822516792
+      ],
+      "values": [
+       "Powered Off"
+      ]
+     },
+     {
+      "statKey": "virtualDisk:scsi0:0|label",
+      "timestamps": [
+       1796684517749
+      ],
+      "values": [
+       "Hard disk 1"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "resourceId": "099fbfe3-0619-4992-bd3d-0a85b1142cf1",
+   "property-contents": {
+    "property-content": [
+     {
+      "statKey": "config|hardware|numCpu",
+      "timestamps": [
+       1790983356798
+      ],
+      "data": [
+       4.0
+      ]
+     },
+     {
+      "statKey": "config|policy_name",
+      "timestamps": [
+       1790983356798
+      ],
+      "values": [
+       "vSAN ESA Auto RAID Policy"
+      ]
+     },
+     {
+      "statKey": "summary|folder",
+      "timestamps": [
+       1790983356798
+      ],
+      "values": [
+       "vcf-management-services"
+      ]
+     },
+     {
+      "statKey": "summary|guest|fullName",
+      "timestamps": [
+       1797766045674
+      ],
+      "values": [
+       "VMware Photon OS (64-bit)"
+      ]
+     },
+     {
+      "statKey": "summary|parentCluster",
+      "timestamps": [
+       1790983356798
+      ],
+      "values": [
+       "vcf-lab-cl-01"
+      ]
+     },
+     {
+      "statKey": "summary|runtime|powerState",
+      "timestamps": [
+       1792075512250
+      ],
+      "values": [
+       "Powered On"
+      ]
+     },
+     {
+      "statKey": "virtualDisk:scsi0:0|label",
+      "timestamps": [
+       1790983356798
+      ],
+      "values": [
+       "Hard disk 1"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "resourceId": "a2f45175-d5c5-4cc1-92f9-c13da64aaeb0",
+   "property-contents": {
+    "property-content": [
+     {
+      "statKey": "config|hardware|numCpu",
+      "timestamps": [
+       1791473521585
+      ],
+      "data": [
+       2.0
+      ]
+     },
+     {
+      "statKey": "config|policy_name",
+      "timestamps": [
+       1791473521585
+      ],
+      "values": [
+       "vSAN ESA Auto RAID Policy"
+      ]
+     },
+     {
+      "statKey": "summary|folder",
+      "timestamps": [
+       1791473821635
+      ],
+      "values": [
+       "user-templates"
+      ]
+     },
+     {
+      "statKey": "summary|guest|fullName",
+      "timestamps": [
+       1791971377324
+      ],
+      "values": [
+       "none"
+      ]
+     },
+     {
+      "statKey": "summary|parentCluster",
+      "timestamps": [
+       1791473521585
+      ],
+      "values": [
+       "vcf-lab-cl-01"
+      ]
+     },
+     {
+      "statKey": "summary|runtime|powerState",
+      "timestamps": [
+       1792075512250
+      ],
+      "values": [
+       "Powered Off"
+      ]
+     },
+     {
+      "statKey": "virtualDisk:scsi0:0|label",
+      "timestamps": [
+       1791473521585
+      ],
+      "values": [
+       "Hard disk 1"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "resourceId": "1aa72451-545f-4f56-b951-633998620019",
+   "property-contents": {
+    "property-content": [
+     {
+      "statKey": "config|hardware|numCpu",
+      "timestamps": [
+       1790983356798
+      ],
+      "data": [
+       4.0
+      ]
+     },
+     {
+      "statKey": "config|policy_name",
+      "timestamps": [
+       1792086800632
+      ],
+      "values": [
+       "vSAN ESA Auto RAID Policy"
+      ]
+     },
+     {
+      "statKey": "summary|folder",
+      "timestamps": [
+       1790983356798
+      ],
+      "values": [
+       "Discovered virtual machine"
+      ]
+     },
+     {
+      "statKey": "summary|guest|fullName",
+      "timestamps": [
+       1796349350090
+      ],
+      "values": [
+       "VMware Photon OS (64-bit)"
+      ]
+     },
+     {
+      "statKey": "summary|parentCluster",
+      "timestamps": [
+       1790983356798
+      ],
+      "values": [
+       "vcf-lab-cl-01"
+      ]
+     },
+     {
+      "statKey": "summary|runtime|powerState",
+      "timestamps": [
+       1790983356798
+      ],
+      "values": [
+       "Powered On"
+      ]
+     },
+     {
+      "statKey": "virtualDisk:scsi0:0|label",
+      "timestamps": [
+       1790983356798
+      ],
+      "values": [
+       "Hard disk 1"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "resourceId": "c2bc5cbe-131c-4f8e-a7d5-27c9aee7b2f6",
+   "property-contents": {
+    "property-content": [
+     {
+      "statKey": "config|hardware|numCpu",
+      "timestamps": [
+       1790983356798
+      ],
+      "data": [
+       2.0
+      ]
+     },
+     {
+      "statKey": "summary|folder",
+      "timestamps": [
+       1790983356798
+      ],
+      "values": [
+       "Discovered virtual machine"
+      ]
+     },
+     {
+      "statKey": "summary|guest|fullName",
+      "timestamps": [
+       1797819362544
+      ],
+      "values": [
+       "Microsoft Windows Server 2019 (64-bit)"
+      ]
+     },
+     {
+      "statKey": "summary|parentCluster",
+      "timestamps": [
+       1797809138168
+      ],
+      "values": [
+       "vcf-lab-cl-01"
+      ]
+     },
+     {
+      "statKey": "summary|runtime|powerState",
+      "timestamps": [
+       1792075512250
+      ],
+      "values": [
+       "Powered On"
+      ]
+     },
+     {
+      "statKey": "virtualDisk:scsi0:0|label",
+      "timestamps": [
+       1790983356798
+      ],
+      "values": [
+       "Hard disk 1"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "resourceId": "0ac99b2b-4693-4cb3-afbe-81166af27706",
+   "property-contents": {
+    "property-content": [
+     {
+      "statKey": "config|hardware|numCpu",
+      "timestamps": [
+       1792798533783
+      ],
+      "data": [
+       2.0
+      ]
+     },
+     {
+      "statKey": "config|policy_name",
+      "timestamps": [
+       1792798533783
+      ],
+      "values": [
+       "vSAN ESA Auto RAID Policy"
+      ]
+     },
+     {
+      "statKey": "summary|folder",
+      "timestamps": [
+       1792798533783
+      ],
+      "values": [
+       ""
+      ]
+     },
+     {
+      "statKey": "summary|guest|fullName",
+      "timestamps": [
+       1792798533783
+      ],
+      "values": [
+       "none"
+      ]
+     },
+     {
+      "statKey": "summary|parentCluster",
+      "timestamps": [
+       1792798533783
+      ],
+      "values": [
+       "vcf-lab-cl-01"
+      ]
+     },
+     {
+      "statKey": "summary|runtime|powerState",
+      "timestamps": [
+       1792798533783
+      ],
+      "values": [
+       "Powered Off"
+      ]
+     },
+     {
+      "statKey": "virtualDisk:scsi0:0|label",
+      "timestamps": [
+       1792798533783
+      ],
+      "values": [
+       "Hard disk 1"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
