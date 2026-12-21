@@ -135,7 +135,7 @@ func TestRollupsGiveTheSameResult(t *testing.T) {
 	f := fakeops.New(fakeops.Config{VMs: 40, Hosts: 4, Clusters: 3})
 	o := httptest.NewServer(f)
 	t.Cleanup(o.Close)
-	client := ops.NewClient(ops.Config{Host: o.URL, Token: ops.StaticToken("t"), BatchSize: 7})
+	client := ops.NewClient(ops.Config{Host: o.URL, Login: ops.StaticToken("t"), BatchSize: 7})
 	checkRollups(t, client, `{"cpu|usage_average", resource_kind="VirtualMachine"}`, time.Now().Truncate(time.Hour), f.Rollups.Load)
 }
 
@@ -179,7 +179,7 @@ func labClient(t *testing.T) (*ops.Client, *atomic.Int64) {
 		io.Copy(w, resp.Body)
 	}))
 	t.Cleanup(proxy.Close)
-	return ops.NewClient(ops.Config{Host: proxy.URL, Token: ops.SessionToken}), rolled
+	return ops.NewClient(ops.Config{Host: proxy.URL, Login: ops.TokenSource(ops.SessionToken)}), rolled
 }
 
 // TestLatestGivesTheSameResult compares instant queries for now.
@@ -187,7 +187,7 @@ func TestLatestGivesTheSameResult(t *testing.T) {
 	f := fakeops.New(fakeops.Config{VMs: 60, Hosts: 4, Clusters: 3})
 	o := httptest.NewServer(f)
 	t.Cleanup(o.Close)
-	checkLatest(t, ops.NewClient(ops.Config{Host: o.URL, Token: ops.StaticToken("t")}))
+	checkLatest(t, ops.NewClient(ops.Config{Host: o.URL, Login: ops.StaticToken("t")}))
 }
 
 func TestLiveLatest(t *testing.T) {
@@ -224,7 +224,7 @@ func TestGuardrails(t *testing.T) {
 	f := fakeops.New(fakeops.Config{VMs: 50, Hosts: 2, Clusters: 2})
 	o := httptest.NewServer(f)
 	t.Cleanup(o.Close)
-	client := ops.NewClient(ops.Config{Host: o.URL, Token: ops.StaticToken("t")})
+	client := ops.NewClient(ops.Config{Host: o.URL, Login: ops.StaticToken("t")})
 	strict := serveStorage(t, &storage.Queryable{Client: client, MaxResources: 40, MaxSamples: 100})
 	broad := serveStorage(t, &storage.Queryable{Client: client, MaxResources: 5000, AllowBroad: true})
 	hour := url.Values{"start": {seconds(time.Now().Add(-6 * time.Hour).UnixMilli())}, "end": {seconds(time.Now().UnixMilli())}, "step": {"300"}}
@@ -267,7 +267,7 @@ func TestCachesAreKeptApart(t *testing.T) {
 	t.Cleanup(o.Close)
 	var token atomic.Value
 	token.Store("one")
-	client := ops.NewClient(ops.Config{Host: o.URL, Token: func() (string, error) { return token.Load().(string), nil }})
+	client := ops.NewClient(ops.Config{Host: o.URL, Login: ops.TokenSource(func() (string, error) { return token.Load().(string), nil })})
 	srv := serveStorage(t, &storage.Queryable{Client: client, MaxResources: 100})
 	run := func() int64 {
 		before := paths.Load()

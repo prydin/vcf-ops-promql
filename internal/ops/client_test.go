@@ -21,7 +21,7 @@ import (
 func serve(t *testing.T, h http.HandlerFunc) *Client {
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
-	return NewClient(Config{Host: srv.URL, Token: StaticToken("tok"), Concurrency: 2})
+	return NewClient(Config{Host: srv.URL, Login: StaticToken("tok"), Concurrency: 2})
 }
 
 func TestQueryResourcesReadsAllPages(t *testing.T) {
@@ -142,7 +142,7 @@ func TestBigQueryLeavesRoom(t *testing.T) {
 		fmt.Fprint(w, `{"values":[]}`)
 	}))
 	defer srv.Close()
-	c := NewClient(Config{Host: srv.URL, Token: StaticToken("t"), Concurrency: 8, BatchSize: 1})
+	c := NewClient(Config{Host: srv.URL, Login: StaticToken("t"), Concurrency: 8, BatchSize: 1})
 	ctx, calls := CountCalls(context.Background())
 	if _, err := c.Stats(ctx, StatsQuery{IDs: make([]string, 30), Keys: []string{"k"}}); err != nil {
 		t.Fatal(err)
@@ -175,7 +175,7 @@ func TestRelatedFixture(t *testing.T) {
 		w.Write(answer)
 	}))
 	defer srv.Close()
-	c := NewClient(Config{Host: srv.URL, Token: StaticToken("t")})
+	c := NewClient(Config{Host: srv.URL, Login: StaticToken("t")})
 	q := ResourceQuery{AdapterKind: []string{"VMWARE"}, ResourceKind: []string{"VirtualMachine"}, ResourceState: []string{"STARTED"}}
 	got, more, err := c.Related(t.Context(), "DESCENDANT", []string{"3a0b7de0-a1cf-439d-af10-139526b7de49"}, q, 1000, true)
 	if err != nil {

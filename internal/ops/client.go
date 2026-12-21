@@ -4,16 +4,17 @@ import (
 	"bytes"
 	"cmp"
 	"context"
-	"crypto/sha256"
 	"crypto/tls"
-	"encoding/hex"
+	"crypto/x509"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"golang.org/x/sync/errgroup"
 )
@@ -26,22 +27,42 @@ const (
 	parallelPage = 1000
 )
 
+// retryAfter has the waits between attempts.
+var retryAfter = []time.Duration{200 * time.Millisecond, time.Second}
+
 // Config configures a Client.
 type Config struct {
-	Host        string // host name or base URL, without /suite-api
-	Insecure    bool   // skip TLS certificate checks
-	Token       TokenSource
-	Concurrency int // requests in flight across all queries, default 8
-	BatchSize   int // resource ids per stats call, default and at most MaxBatch
+	Host     string         // host name or base URL, without /suite-api
+	Insecure bool           // skip TLS certificate checks
+	RootCAs  *x509.CertPool // nil for those of the system
+	// Login is for requests without one of their own, such as a TokenSource.
+	// With User and Password set, the client makes one from those. Without
+	// either, every request needs a login.
+	Login                      Login
+	User, Password, AuthSource string
+	// UserAuthSource is the auth source of UserLogin. Empty is local accounts.
+	UserAuthSource string
+	// OnCall and OnLogin, if set, are told about calls to Ops.
+	OnCall      func(endpoint, code string, d time.Duration)
+	OnLogin     func(result string)
+	Now         func() time.Time // for tests
+	Concurrency int              // requests in flight across all queries, default 8
+	BatchSize   int              // resource ids per stats call, default and at most MaxBatch
 }
 
 // Client is a read-only Ops API client.
 type Client struct {
-	base  string
-	token TokenSource
-	batch int
-	slots chan struct{}
-	http  *http.Client
+	base       string
+	login      Login
+	users      *userLogins
+	userSource string
+	signIns    chan struct{}
+	onCall     func(endpoint, code string, d time.Duration)
+	onLogin    func(result string)
+	now        func() time.Time
+	batch      int
+	slots      chan struct{}
+	http       *http.Client
 }
 
 // NewClient returns a client for one Ops instance.
@@ -56,20 +77,33 @@ func NewClient(c Config) *Client {
 	if c.BatchSize <= 0 || c.BatchSize > MaxBatch {
 		c.BatchSize = MaxBatch
 	}
-	return &Client{
-		base:  base + "/suite-api",
-		token: c.Token,
-		batch: c.BatchSize,
-		slots: make(chan struct{}, c.Concurrency),
+	if c.Now == nil {
+		c.Now = time.Now
+	}
+	client := &Client{
+		base:       base + "/suite-api",
+		login:      c.Login,
+		users:      newUserLogins(),
+		userSource: c.UserAuthSource,
+		signIns:    make(chan struct{}, acquireSlots),
+		onCall:     c.OnCall,
+		onLogin:    c.OnLogin,
+		now:        c.Now,
+		batch:      c.BatchSize,
+		slots:      make(chan struct{}, c.Concurrency),
 		http: &http.Client{
 			Transport: &http.Transport{
-				TLSClientConfig:     &tls.Config{InsecureSkipVerify: c.Insecure},
+				TLSClientConfig:     &tls.Config{InsecureSkipVerify: c.Insecure, RootCAs: c.RootCAs, MinVersion: tls.VersionTLS12},
 				MaxIdleConnsPerHost: c.Concurrency,
 			},
 			// A redirect must not carry the token elsewhere.
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 	}
+	if c.Password != "" {
+		client.login = &passwordLogin{client: client, user: c.User, password: c.Password, source: c.AuthSource, account: "service", maxAge: serviceTokenAge}
+	}
+	return client
 }
 
 // group limits the parallel calls of one request to three quarters of all
@@ -80,17 +114,6 @@ func (c *Client) group(ctx context.Context) (*errgroup.Group, context.Context) {
 	return g, ctx
 }
 
-// Account identifies the Ops login in use, so that cached data never crosses
-// over to another one. It does not reveal the token.
-func (c *Client) Account() (string, error) {
-	t, err := c.token()
-	if err != nil {
-		return "", err
-	}
-	h := sha256.Sum256([]byte(t))
-	return hex.EncodeToString(h[:8]), nil
-}
-
 // Error is an error response from Ops.
 type Error struct {
 	Status  int
@@ -98,9 +121,6 @@ type Error struct {
 }
 
 func (e *Error) Error() string {
-	if e.Status == http.StatusUnauthorized {
-		return "Ops rejected the token (HTTP 401), it may have expired: run \"probe login\" again"
-	}
 	return fmt.Sprintf("Ops returned HTTP %d: %s", e.Status, e.Message)
 }
 
@@ -117,10 +137,45 @@ func (c *Client) get(ctx context.Context, path string, out any) error {
 }
 
 func (c *Client) do(ctx context.Context, method, path string, body []byte, out any) error {
-	token, err := c.token()
+	login, err := c.loginFor(ctx)
 	if err != nil {
 		return err
 	}
+	token, err := login.Token(ctx, "")
+	if err != nil {
+		return err
+	}
+	err = c.persist(ctx, token, method, path, body, out)
+	var e *Error
+	if errors.As(err, &e) && e.Status == http.StatusUnauthorized {
+		// The token expired or was revoked. Try once with a new one.
+		if token, err = login.Token(ctx, token); err != nil {
+			return err
+		}
+		err = c.persist(ctx, token, method, path, body, out)
+	}
+	return err
+}
+
+// persist tries again when Ops or a proxy in front of it is overloaded or
+// restarting. All calls only read, so repeating them does no harm.
+func (c *Client) persist(ctx context.Context, token, method, path string, body []byte, out any) error {
+	for _, wait := range retryAfter {
+		err := c.once(ctx, token, method, path, body, out)
+		var e *Error
+		if !errors.As(err, &e) || !slices.Contains([]int{429, 502, 503, 504}, e.Status) {
+			return err
+		}
+		select {
+		case <-time.After(wait):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return c.once(ctx, token, method, path, body, out)
+}
+
+func (c *Client) once(ctx context.Context, token, method, path string, body []byte, out any) error {
 	select {
 	case c.slots <- struct{}{}:
 		defer func() { <-c.slots }()
@@ -137,10 +192,29 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, out a
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	if c.onCall != nil {
+		code, begun := "error", time.Now()
+		defer func() { c.onCall(endpoint(path), code, time.Since(begun)) }()
+		return c.send(req, path, out, &code)
+	}
+	return c.send(req, path, out, new(string))
+}
+
+// endpoint is the path without anything that varies.
+func endpoint(path string) string {
+	path, _, _ = strings.Cut(path, "?")
+	if strings.HasPrefix(path, "/api/adapterkinds/") {
+		return "/api/adapterkinds/{kind}/resourcekinds/{kind}/statkeys"
+	}
+	return path
+}
+
+func (c *Client) send(req *http.Request, path string, out any, code *string) error {
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return err
 	}
+	*code = strconv.Itoa(resp.StatusCode)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))

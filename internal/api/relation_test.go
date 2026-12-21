@@ -20,7 +20,7 @@ import (
 func newTreeAPI(t *testing.T) string {
 	o := httptest.NewServer(fakeops.New(fakeops.Config{VMs: 12, Hosts: 4, Clusters: 2}))
 	t.Cleanup(o.Close)
-	return serveStorage(t, &storage.Queryable{MaxResources: 1000, Client: ops.NewClient(ops.Config{Host: o.URL, Token: ops.StaticToken("t")})})
+	return serveStorage(t, &storage.Queryable{MaxResources: 1000, Client: ops.NewClient(ops.Config{Host: o.URL, Login: ops.StaticToken("t")})})
 }
 
 func TestRelationsAndTags(t *testing.T) {

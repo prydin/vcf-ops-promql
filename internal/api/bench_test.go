@@ -15,7 +15,7 @@ import (
 func BenchmarkRawFanOut(b *testing.B) {
 	o := httptest.NewServer(fakeops.New(fakeops.Config{VMs: 1000, Hosts: 10, Clusters: 10}))
 	defer o.Close()
-	srv := serveStorage(b, &storage.Queryable{Client: ops.NewClient(ops.Config{Host: o.URL, Token: ops.StaticToken("t")}), MaxResources: 5000})
+	srv := serveStorage(b, &storage.Queryable{Client: ops.NewClient(ops.Config{Host: o.URL, Login: ops.StaticToken("t")}), MaxResources: 5000})
 	end := time.Now().Truncate(time.Hour)
 	form := url.Values{"query": {`avg(avg_over_time({"cpu|usage_average", resource_kind="VirtualMachine"}[1h]))`},
 		"start": {seconds(end.Add(-7 * 24 * time.Hour).UnixMilli())}, "end": {seconds(end.UnixMilli())}, "step": {"3600"}}

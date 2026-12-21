@@ -33,12 +33,16 @@ func (e *entry[T]) stale(now time.Time) bool {
 	}
 }
 
-// get returns the cached value or loads it. Callers must not change the value.
-func (c *cache[T]) get(ctx context.Context, key string, ttl time.Duration, load func(context.Context) (T, error)) (T, error) {
+// get returns the cached value or loads it, and tells seen, if set, which. Callers must not change the value.
+func (c *cache[T]) get(ctx context.Context, key string, ttl time.Duration, seen func(hit bool), load func(context.Context) (T, error)) (T, error) {
 	c.mu.Lock()
 	now := time.Now()
 	e := c.entries[key]
-	if e == nil || e.stale(now) {
+	miss := e == nil || e.stale(now)
+	if seen != nil {
+		seen(!miss)
+	}
+	if miss {
 		if c.entries == nil {
 			c.entries = map[string]*entry[T]{}
 		}

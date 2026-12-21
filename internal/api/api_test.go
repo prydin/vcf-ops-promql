@@ -37,7 +37,7 @@ func newTestAPI(t *testing.T) (*httptest.Server, *fakeOps) {
 	a := &API{
 		Parser:  p,
 		Engine:  promql.NewEngine(promql.EngineOpts{MaxSamples: 1e6, Timeout: time.Minute, LookbackDelta: lookback, Parser: p}),
-		Storage: &storage.Queryable{Client: ops.NewClient(ops.Config{Host: o.URL, Token: ops.StaticToken("t")}), MaxResources: 100},
+		Storage: &storage.Queryable{Client: ops.NewClient(ops.Config{Host: o.URL, Login: ops.StaticToken("t")}), MaxResources: 100},
 		Log:     slog.New(slog.DiscardHandler),
 		Now:     time.Now,
 	}

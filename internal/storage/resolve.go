@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -70,11 +71,11 @@ func (q *Queryable) find(ctx context.Context, rq ops.ResourceQuery, partial bool
 	if err != nil {
 		return found{}, err
 	}
-	account, err := q.Client.Account()
+	account, err := q.Client.Account(ctx)
 	if err != nil {
 		return found{}, err
 	}
-	return q.resources.get(ctx, fmt.Sprint(account, partial, string(key)), resourceTTL, func(ctx context.Context) (f found, err error) {
+	return q.resources.get(ctx, fmt.Sprint(account, partial, string(key)), cmp.Or(q.ResourceTTL, resourceTTL), q.seen("resources"), func(ctx context.Context) (f found, err error) {
 		if partial {
 			f.list, f.more, err = q.Client.FirstResources(ctx, rq, q.MaxResources)
 		} else {
@@ -86,7 +87,7 @@ func (q *Queryable) find(ctx context.Context, rq ops.ResourceQuery, partial bool
 
 // latestProperties caches Client.LatestProperties.
 func (q *Queryable) latestProperties(ctx context.Context, ids, keys []string) (map[string]map[string]string, error) {
-	account, err := q.Client.Account()
+	account, err := q.Client.Account(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -94,7 +95,7 @@ func (q *Queryable) latestProperties(ctx context.Context, ids, keys []string) (m
 	for _, s := range slices.Concat(ids, []string{""}, keys) {
 		io.WriteString(h, s+"\x00")
 	}
-	return q.properties.get(ctx, account+string(h.Sum(nil)), propertyTTL, func(ctx context.Context) (map[string]map[string]string, error) {
+	return q.properties.get(ctx, account+string(h.Sum(nil)), cmp.Or(q.PropertyTTL, propertyTTL), q.seen("properties"), func(ctx context.Context) (map[string]map[string]string, error) {
 		return q.Client.LatestProperties(ctx, ids, keys)
 	})
 }
@@ -232,14 +233,14 @@ func (q *Queryable) statKeys(ctx context.Context, p *plan, targets []target) ([]
 // definedKeys returns the stat keys that Ops defines for each kind.
 func (q *Queryable) definedKeys(ctx context.Context, kinds [][2]string) ([][]ops.StatKeyInfo, error) {
 	out := make([][]ops.StatKeyInfo, len(kinds))
-	account, err := q.Client.Account()
+	account, err := q.Client.Account(ctx)
 	if err != nil {
 		return nil, err
 	}
 	g, ctx := errgroup.WithContext(ctx)
 	for i, k := range kinds {
 		g.Go(func() (err error) {
-			out[i], err = q.defined.get(ctx, account+"\x00"+k[0]+"\x00"+k[1], keyTTL, func(ctx context.Context) ([]ops.StatKeyInfo, error) {
+			out[i], err = q.defined.get(ctx, account+"\x00"+k[0]+"\x00"+k[1], cmp.Or(q.NameTTL, keyTTL), q.seen("defined names"), func(ctx context.Context) ([]ops.StatKeyInfo, error) {
 				return q.Client.KindStatKeys(ctx, k[0], k[1])
 			})
 			return err

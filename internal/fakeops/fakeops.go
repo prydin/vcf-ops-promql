@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"hash/fnv"
+	"maps"
 	"math"
 	"math/rand/v2"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -29,6 +31,15 @@ type Config struct {
 	Delays   bool // answer as slowly as the lab did
 	Workers  int  // calls served at a time with Delays, default 8
 	Now      func() time.Time
+	// Users that can sign in. Without any, every token works.
+	Users map[string]User
+}
+
+// User is an account that sees only the given kinds, or all without any.
+type User struct {
+	Password string
+	Source   string
+	Kinds    []string
 }
 
 type resource struct {
@@ -51,6 +62,11 @@ type Server struct {
 	byID    map[string]*resource
 	workers chan struct{}
 	Rollups atomic.Int64 // calls that asked for a roll-up
+	Logins  atomic.Int64 // attempts to sign in
+
+	mu     sync.Mutex
+	users  map[string]User
+	tokens map[string]string // token -> user name
 }
 
 // Keys has the stat keys of every kind.
@@ -87,7 +103,8 @@ func New(c Config) *Server {
 	if c.Workers <= 0 {
 		c.Workers = 8
 	}
-	s := &Server{cfg: c, byID: map[string]*resource{}, workers: make(chan struct{}, c.Workers)}
+	s := &Server{cfg: c, byID: map[string]*resource{}, workers: make(chan struct{}, c.Workers), users: map[string]User{}, tokens: map[string]string{}}
+	maps.Copy(s.users, c.Users)
 	add := func(kind, prefix string, n int) {
 		for i := range n {
 			r := &resource{kind: kind, name: fmt.Sprintf("%s-%05d", prefix, i), power: "Powered On"}
@@ -153,7 +170,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		defer func() { <-s.workers }()
 	}
 	begun := time.Now()
-	out, delay, err := s.answer(r)
+	kinds, done := s.authenticate(w, r)
+	if done {
+		return
+	}
+	out, delay, err := s.answer(r, kinds)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]string{"message": err.Error()})
@@ -179,15 +200,69 @@ type request struct {
 	Begin, End                         int64
 	RollUpType, IntervalType           string
 	IntervalQuantifier                 int64
+	visible                            []string // kinds, all if empty
 }
 
-func (s *Server) answer(r *http.Request) ([]byte, time.Duration, error) {
+// SetUser changes or adds an account. Its tokens stay valid, as in Ops.
+func (s *Server) SetUser(name string, u User) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.users[name] = u
+}
+
+// Revoke makes all tokens invalid.
+func (s *Server) Revoke() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	clear(s.tokens)
+}
+
+// authenticate returns the kinds that the caller may see, or true if it has
+// answered already.
+func (s *Server) authenticate(w http.ResponseWriter, r *http.Request) ([]string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.users) == 0 {
+		return nil, false
+	}
+	deny := func() ([]string, bool) {
+		w.WriteHeader(http.StatusUnauthorized)
+		fmt.Fprint(w, `{"message":"The provided username/password or token is not valid."}`)
+		return nil, true
+	}
+	if r.URL.Path == "/suite-api/api/auth/token/acquire" {
+		n := s.Logins.Add(1)
+		var in struct{ Username, Password, AuthSource string }
+		json.NewDecoder(r.Body).Decode(&in)
+		u, ok := s.users[in.Username]
+		if !ok || u.Password != in.Password || u.Source != in.AuthSource {
+			return deny()
+		}
+		token := fmt.Sprintf("token-%d", n)
+		s.tokens[token] = in.Username
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"token": token, "validity": s.cfg.Now().Add(6 * time.Hour).UnixMilli()})
+		return nil, true
+	}
+	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "OpsToken ")
+	name, ok := s.tokens[token]
+	if !ok {
+		return deny()
+	}
+	return s.users[name].Kinds, false
+}
+
+func (s *Server) answer(r *http.Request, kinds []string) ([]byte, time.Duration, error) {
 	path := strings.TrimPrefix(r.URL.Path, "/suite-api/api/")
 	var in request
 	if r.Method == http.MethodPost {
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 			return nil, 0, err
 		}
+	}
+	in.visible = kinds
+	if in.ResourceQuery != nil {
+		in.ResourceQuery.visible = kinds
 	}
 	switch path {
 	case "resources/query":
@@ -259,7 +334,7 @@ func (s *Server) list(r *http.Request, in *request, also func(*resource) bool, f
 	has := func(list []string, v string) bool { return len(list) == 0 || slices.Contains(list, v) }
 	var found []*resource
 	for _, x := range s.all {
-		if has(in.AdapterKind, "VMWARE") && has(in.ResourceKind, x.kind) && has(in.ResourceID, x.id) &&
+		if has(in.visible, x.kind) && has(in.AdapterKind, "VMWARE") && has(in.ResourceKind, x.kind) && has(in.ResourceID, x.id) &&
 			has(in.ResourceState, "STARTED") && has(in.ResourceHealth, "GREEN") && tagged(in, x) && also(x) &&
 			(name == nil || name.MatchString(x.name)) && matches(in, x) {
 			found = append(found, x)

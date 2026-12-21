@@ -1,0 +1,29 @@
+# Settings of opsql. Start it with --config opsql.yaml.
+# Every setting has the name of a flag; see "opsql --help" and README.md.
+
+listen: 0.0.0.0:9095
+# tls-cert: /etc/opsql/tls.crt
+# tls-key: /etc/opsql/tls.key
+
+# Refuse requests without a user name and password.
+require-login: false
+
+log-format: json
+
+timeout: 2m
+max-resources: 5000
+
+# One data source in Grafana for each, with the URL http://<opsql>:9095/ops/<name>
+instances:
+  # Queries run as the service account, unless they come with a login.
+  - name: prod
+    host: ops.example.com
+    user: svc-opsql
+    password-env: PROD_OPS_PASSWORD # or password-file
+    # auth-source: corp.example.com
+    # ca-file: /etc/opsql/ca.pem
+
+  # Without a service account, every query needs a login.
+  - name: lab
+    host: ops-lab.example.com
+    insecure: true

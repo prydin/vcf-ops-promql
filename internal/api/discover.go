@@ -117,7 +117,7 @@ func (a *API) discoverParams(w http.ResponseWriter, r *http.Request) (sels [][]*
 		a.badParam(w, "match[]", err)
 		return nil, 0, false
 	}
-	a.Log.Info("discovery", "path", r.URL.Path, "match", r.Form["match[]"], "limit", limit)
+	a.Log.Info("discovery", "user", a.user(r.Context()), "path", r.URL.Path, "match", r.Form["match[]"], "limit", limit)
 	return sels, limit, true
 }
 

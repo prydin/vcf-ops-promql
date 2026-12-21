@@ -2,6 +2,9 @@
 package ops
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -61,8 +64,29 @@ func (s *Session) Save() error {
 	return os.WriteFile(p, b, 0o600)
 }
 
-// TokenSource returns the token to use for a request.
+// TokenSource is a Login with a ready token. It cannot get a new one itself.
 type TokenSource func() (string, error)
+
+// Token implements Login.
+func (f TokenSource) Token(_ context.Context, rejected string) (string, error) {
+	t, err := f()
+	if err == nil && t == rejected {
+		return "", errors.New("Ops rejected the token (HTTP 401), it may have expired: run \"probe login\" again")
+	}
+	return t, err
+}
+
+// Account implements Login. A new token counts as another account.
+func (f TokenSource) Account() (string, error) {
+	t, err := f()
+	if err != nil {
+		return "", err
+	}
+	h := sha256.Sum256([]byte(t))
+	return "token:" + hex.EncodeToString(h[:8]), nil
+}
+
+func (f TokenSource) String() string { return "(token)" }
 
 // StaticToken always returns the same token.
 func StaticToken(t string) TokenSource {

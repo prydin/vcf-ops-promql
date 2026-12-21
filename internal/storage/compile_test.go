@@ -149,21 +149,21 @@ func TestCache(t *testing.T) {
 	}
 	var wg sync.WaitGroup
 	for range 10 {
-		wg.Go(func() { c.get(context.Background(), "k", time.Hour, load) })
+		wg.Go(func() { c.get(context.Background(), "k", time.Hour, nil, load) })
 	}
 	wg.Wait()
 	if n := loads.Load(); n != 1 {
 		t.Errorf("%d loads at the same time", n)
 	}
 	fail := func(context.Context) (int, error) { loads.Add(1); return 0, errors.New("x") }
-	c.get(context.Background(), "bad", time.Hour, fail)
-	c.get(context.Background(), "bad", time.Hour, fail)
+	c.get(context.Background(), "bad", time.Hour, nil, fail)
+	c.get(context.Background(), "bad", time.Hour, nil, fail)
 	if n := loads.Load(); n != 3 {
 		t.Errorf("an error was cached, %d loads", n)
 	}
-	c.get(context.Background(), "short", 0, load)
+	c.get(context.Background(), "short", 0, nil, load)
 	time.Sleep(time.Millisecond)
-	if v, _ := c.get(context.Background(), "short", 0, load); v != 5 {
+	if v, _ := c.get(context.Background(), "short", 0, nil, load); v != 5 {
 		t.Errorf("an expired value was used: %d", v)
 	}
 }

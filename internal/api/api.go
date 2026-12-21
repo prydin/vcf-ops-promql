@@ -34,20 +34,27 @@ type API struct {
 	Storage *storage.Queryable
 	Log     *slog.Logger
 	Now     func() time.Time
+	// RequireLogin refuses requests without credentials.
+	RequireLogin bool
+	// OnRequest, if set, is told about every request.
+	OnRequest func(endpoint, code string, d time.Duration)
 }
 
 // Handler returns the HTTP handler.
 func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
-	for _, m := range []string{"GET", "POST"} {
-		mux.HandleFunc(m+" /api/v1/query", a.query)
-		mux.HandleFunc(m+" /api/v1/query_range", a.queryRange)
-		mux.HandleFunc(m+" /api/v1/labels", a.labelNames)
-		mux.HandleFunc(m+" /api/v1/series", a.series)
+	handle := func(method, path string, h http.HandlerFunc) {
+		mux.HandleFunc(method+" "+path, a.observed(path, a.auth(h)))
 	}
-	mux.HandleFunc("GET /api/v1/label/{name}/values", a.labelValues)
-	mux.HandleFunc("GET /api/v1/metadata", a.metadata)
-	mux.HandleFunc("GET /api/v1/status/buildinfo", func(w http.ResponseWriter, _ *http.Request) {
+	for _, m := range []string{"GET", "POST"} {
+		handle(m, "/api/v1/query", a.query)
+		handle(m, "/api/v1/query_range", a.queryRange)
+		handle(m, "/api/v1/labels", a.labelNames)
+		handle(m, "/api/v1/series", a.series)
+	}
+	handle("GET", "/api/v1/label/{name}/values", a.labelValues)
+	handle("GET", "/api/v1/metadata", a.metadata)
+	handle("GET", "/api/v1/status/buildinfo", func(w http.ResponseWriter, _ *http.Request) {
 		a.reply(w, http.StatusOK, response{Status: "success", Data: map[string]string{
 			"version": compatVersion, "revision": "opsql", "branch": "", "buildUser": "", "buildDate": "", "goVersion": runtime.Version(),
 		}})
@@ -160,7 +167,7 @@ func (a *API) run(w http.ResponseWriter, r *http.Request, prepare func(context.C
 	defer q.Close()
 	res := q.Exec(ctx)
 	w.Header().Set("X-Opsql-Ops-Calls", strconv.FormatInt(calls.Load(), 10))
-	a.Log.Info("query", "query", r.FormValue("query"), "duration", time.Since(started), "opsCalls", calls.Load(), "err", res.Err)
+	a.Log.Info("query", "user", a.user(ctx), "query", r.FormValue("query"), "duration", time.Since(started), "opsCalls", calls.Load(), "err", res.Err)
 	if res.Err != nil {
 		code, kind := classify(res.Err)
 		if kind == "timeout" {

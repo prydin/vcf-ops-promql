@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"maps"
@@ -33,7 +34,7 @@ type group struct {
 
 // sampled groups the targets and calls load with a few ids of each group.
 func (q *Queryable) sampled(ctx context.Context, c *cache[[]string], targets []target, load func(context.Context, []string) ([]string, error)) ([]group, error) {
-	account, err := q.Client.Account()
+	account, err := q.Client.Account(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +55,7 @@ func (q *Queryable) sampled(ctx context.Context, c *cache[[]string], targets []t
 		slices.Sort(sample)
 		sample = sample[:min(perKind, len(sample))]
 		g.Go(func() (err error) {
-			groups[i].keys, err = c.get(ctx, account+strings.Join(sample, ","), keyTTL, func(ctx context.Context) ([]string, error) {
+			groups[i].keys, err = c.get(ctx, account+strings.Join(sample, ","), cmp.Or(q.NameTTL, keyTTL), q.seen("collected names"), func(ctx context.Context) ([]string, error) {
 				return load(ctx, sample)
 			})
 			return err

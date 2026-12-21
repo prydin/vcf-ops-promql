@@ -32,12 +32,24 @@ type Queryable struct {
 	// Latest answers instant queries for the current time with the latest value
 	// of each stat instead of the samples of the last few minutes.
 	Latest bool
+	// How long to remember resources, property values, and names of stats and
+	// properties. 0 is the default.
+	ResourceTTL, PropertyTTL, NameTTL time.Duration
+	// OnCache, if set, is told about cache lookups.
+	OnCache func(cache string, hit bool)
 
 	resources  cache[found]
 	collected  cache[[]string]
 	props      cache[[]string]
 	properties cache[map[string]map[string]string]
 	defined    cache[[]ops.StatKeyInfo]
+}
+
+func (q *Queryable) seen(cache string) func(bool) {
+	if q.OnCache == nil {
+		return nil
+	}
+	return func(hit bool) { q.OnCache(cache, hit) }
 }
 
 // Querier implements storage.Queryable.

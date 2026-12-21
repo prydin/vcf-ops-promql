@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -79,7 +80,7 @@ func (q *Queryable) anchors(ctx context.Context, r relation) ([]string, error) {
 
 // related returns the resources that match rq and are related to the ids.
 func (q *Queryable) related(ctx context.Context, kind string, ids []string, rq ops.ResourceQuery, partial bool) (found, error) {
-	account, err := q.Client.Account()
+	account, err := q.Client.Account(ctx)
 	if err != nil {
 		return found{}, err
 	}
@@ -87,7 +88,7 @@ func (q *Queryable) related(ctx context.Context, kind string, ids []string, rq o
 	if err != nil {
 		return found{}, err
 	}
-	return q.resources.get(ctx, string(key), resourceTTL, func(ctx context.Context) (f found, err error) {
+	return q.resources.get(ctx, string(key), cmp.Or(q.ResourceTTL, resourceTTL), q.seen("resources"), func(ctx context.Context) (f found, err error) {
 		f.list, f.more, err = q.Client.Related(ctx, kind, ids, rq, q.MaxResources, partial)
 		return f, err
 	})
