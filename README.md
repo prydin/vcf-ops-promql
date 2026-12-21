@@ -2,7 +2,8 @@
 
 `opsql`: the Prometheus PromQL engine on top of the VCF Operations REST API (`/suite-api`).
 
-Current state: Phase 1, a first version that answers queries. How the Ops API behaves is
+Current state: Phase 2, queries with all matcher operators, properties as labels, and
+suggestions in Grafana. How the Ops API behaves is
 in `docs/phase0-findings.md`, with sample responses in `testdata/fixtures/`.
 
 ## Run opsql
@@ -27,18 +28,49 @@ that port can read what your Ops account can read.
 The token from `probe login` lasts 6 hours. After a new login, opsql picks it up by itself.
 With `OPS_HOST` and `OPS_TOKEN` set, the saved session is not used.
 
-What a selector can contain:
+### Selectors
 
-| Label | Operators |
+All labels take all four operators: `=`, `!=`, `=~` and `!~`.
+
+| Label | Notes |
 |---|---|
-| metric name (stat key, e.g. `cpu\|usage_average`) | `=`, required |
-| `resource_kind`, `adapter_kind`, `name`, `resource_id` | all |
-| `state` | all. Only `started` resources are searched unless you use it, e.g. `state="deleted"` |
-| any property, e.g. `"summary\|parentCluster"` | `=`, started resources only |
+| metric name (stat key, e.g. `cpu\|usage_average`) | a pattern can match up to 200 names in up to 20 resource kinds |
+| `resource_kind`, `adapter_kind`, `name`, `resource_id` | |
+| `state` | only `started` resources are searched unless you use it, e.g. `state="deleted"` |
+| `health` | `GREEN`, `YELLOW`, `ORANGE`, `RED` or `GREY`. Only in results if the query uses it |
+| `instance` | see below |
+| any property, e.g. `"summary\|parentCluster"` | started resources only. Only in results if the query uses it |
 
-Not there yet: metric and label suggestions in Grafana, properties as labels in results,
-other operators on properties, and instances as a label (use the full key, e.g.
-`virtualDisk:scsi0:0|usage`).
+`status` and `tag:...` are reserved for later and give an error.
+
+A property becomes a label as soon as the query mentions it, in a matcher, `by`, `on`,
+`group_left`, `label_replace` and so on:
+
+```
+sum by ("summary|parentCluster") ({"cpu|usage_average", resource_kind="VirtualMachine"})
+```
+
+The label has the value the property has now, also for old samples.
+
+### Instances
+
+A stat such as `virtualDisk:scsi0:0|usage` is the metric `virtualDisk|usage` with the label
+`instance="scsi0:0"`. The full key also works as a metric name, then without the label.
+
+Many stats have both a total and its instances. The total has no `instance` label, or
+`instance="Aggregate of all instances"`. A query returns all of them, with a warning, because
+a `sum` would count twice. Choose with `instance=""`, `instance="Aggregate of all instances"`
+or `instance!="Aggregate of all instances"`.
+
+### Suggestions
+
+Metric and property names come from what is really collected. For up to 20 resources, opsql
+looks at each of them. For more, it looks at 5 to 50 of each resource kind, fewer the more
+kinds there are, so a name that few resources have can be missing. It still works in a query
+when typed in full. A metric name pattern also searches every name that Ops defines for the
+kind, but can miss an undefined one, such as `RingBuffer|eth3|pktsRxOk`, for the same reason.
+
+opsql remembers resources for 1 minute, and names and property values for up to 10 minutes.
 
 ## Test
 

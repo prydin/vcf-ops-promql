@@ -235,6 +235,25 @@ responses are HTML-escaped (`&amp;`), so build page URLs yourself.
 
 **Consequence:** use `pageSize=10000` and read the size back from `pageInfo`.
 
+## k. Added in Phase 2: names, instances and states
+
+- `GET /api/adapterkinds/{a}/resourcekinds/{r}/statkeys` lists the stat keys defined for a kind
+  (952 for VirtualMachine): base keys without instances, many never collected, and some
+  collected ones missing, e.g. `RingBuffer|eth0|pktsRxOk`.
+- `POST /api/resources/stats/latest/query` without `statKey` returns every collected series of
+  many resources, and is the cheapest way to list real keys (37 VMs: about 1 s to 4 s).
+  `GET /api/resources/statkeys` takes only one resource.
+- `GET /api/resources/properties` works for many resource ids. `properties/latest/query`
+  without keys gives 400.
+- Asking for a base stat key returns the plain series and all instances, also with instances on
+  two levels (`diskspace:98|snapshot:snapshot-1|used`). A key with only some of its
+  instances returns nothing.
+- Text stats, e.g. `health|reports|hostd|state`, have `values` and no `data`.
+- `data` can contain the text `"Infinity"` instead of a number.
+- `resourceState: ["NONE"]` returns an empty list although `totalCount` counts all resources.
+  Next to another state it gives 400. `["UNKNOWN"]` alone returns all resources in any state,
+  but adds nothing next to other states.
+
 ## Not determined
 
 - Whether HTTP Basic can be enabled on the server.
