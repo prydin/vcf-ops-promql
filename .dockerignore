@@ -2,5 +2,7 @@
 *
 !go.mod
 !go.sum
-!cmd
+!cmd/opsql
 !internal
+**/*_test.go
+internal/fakeops

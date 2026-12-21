@@ -14,14 +14,7 @@ With Go 1.27 or later:
 go build -o bin/opsql.exe ./cmd/opsql
 ```
 
-Or with Docker. The image is small, has no shell and does not run as root:
-
-```bash
-docker build -t opsql .
-docker run -p 9095:9095 -v ./opsql.yaml:/opsql.yaml:ro -e PROD_OPS_PASSWORD opsql --config /opsql.yaml
-```
-
-The user in the container (65532) must be able to read the files that you mount.
+Or as a container: see [Docker](#docker).
 
 ## Run
 
@@ -39,6 +32,68 @@ It serves on `http://127.0.0.1:9095`. The account needs only read access in Ops.
 
 For development, opsql can also use a token: from `OPS_TOKEN`, or from the session that
 `probe login` saved (see below) if no service account is set. It cannot renew those.
+
+## Docker
+
+The image has only opsql and CA certificates, has no shell, and does not run as root. It has no
+host, user or password: you give those when you start it.
+
+```bash
+export OPS_HOST=ops.example.com OPS_USER=svc-opsql
+read -rs OPS_PASSWORD; export OPS_PASSWORD
+docker run -d --name opsql -p 127.0.0.1:9095:9095 -e OPS_HOST -e OPS_USER -e OPS_PASSWORD prydin/vcfops-prom
+```
+
+`-e OPS_PASSWORD` without a value takes it from your shell, so it is not in the shell history. It
+still shows in `docker inspect`. A file avoids that:
+
+```bash
+docker run -d --name opsql -p 127.0.0.1:9095:9095 --user "$(id -u):$(id -g)" \
+  -v "$PWD/ops_password.secret:/run/secrets/ops_password:ro" \
+  -e OPS_HOST -e OPS_USER -e OPS_PASSWORD_FILE=/run/secrets/ops_password prydin/vcfops-prom
+```
+
+`--user` lets opsql read a file that only you can read. Without it, opsql runs as user 65532.
+`compose.example.yaml` does the same with Docker Compose. To use a YAML file, mount it and add
+`--config /path/in/container.yaml` at the end.
+
+| Variable | |
+|---|---|
+| `OPS_HOST` | Ops host name or URL. Required |
+| `OPS_USER` | service account. Leave it out with `OPSQL_REQUIRE_LOGIN=true` |
+| `OPS_PASSWORD` or `OPS_PASSWORD_FILE` | its password, or a file with it. Set only one |
+| `OPS_AUTH_SOURCE` | auth source of the service account. Empty is a local account |
+| `OPS_USER_AUTH_SOURCE` | auth source of users that sign in through Grafana |
+| `OPS_CA_FILE` | PEM file with the CA of Ops, mounted into the container |
+| `OPS_INSECURE` | `true` skips certificate checks |
+| `OPSQL_LISTEN` | `0.0.0.0:9095` in the image |
+| `OPSQL_...` | every other [setting](#settings), e.g. `OPSQL_REQUIRE_LOGIN`, `OPSQL_LOG_FORMAT`, `OPSQL_MAX_RESOURCES`, `OPSQL_TLS_CERT` |
+
+`-p 127.0.0.1:9095:9095` serves only this machine. Before you serve others, read
+[Who a query runs as](#who-a-query-runs-as).
+
+### Build and push the image
+
+In Bash, in the root of the repository. Commit first: the version is the git tag, or the commit if
+there is no tag, with `-dirty` if there are changes.
+
+```bash
+VERSION=$(git describe --tags --always --dirty)
+docker build --build-arg VERSION=$VERSION --build-arg REVISION=$(git rev-parse HEAD) \
+  -t prydin/vcfops-prom:$VERSION -t prydin/vcfops-prom:latest .
+docker push prydin/vcfops-prom:$VERSION
+docker push prydin/vcfops-prom:latest
+```
+
+For Intel and ARM in one image. This needs buildx (`sudo apt install docker-buildx` on Ubuntu), and
+builds and pushes in one step:
+
+```bash
+docker buildx create --name multi --driver docker-container --use   # once
+docker buildx build --platform linux/amd64,linux/arm64 \
+  --build-arg VERSION=$VERSION --build-arg REVISION=$(git rev-parse HEAD) \
+  -t prydin/vcfops-prom:$VERSION -t prydin/vcfops-prom:latest --push .
+```
 
 ## Who a query runs as
 

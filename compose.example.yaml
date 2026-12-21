@@ -1,0 +1,21 @@
+# docker compose -f compose.example.yaml up -d
+services:
+  opsql:
+    image: prydin/vcfops-prom:latest
+    restart: unless-stopped
+    ports: ["9095:9095"]
+    # Must be able to read the secret file. Use the ids of its owner.
+    user: "1000:1000"
+    read_only: true
+    environment:
+      OPS_HOST: ops.example.com
+      OPS_USER: svc-opsql
+      OPS_PASSWORD_FILE: /run/secrets/ops_password
+      # OPS_AUTH_SOURCE: corp.example.com
+      # OPSQL_REQUIRE_LOGIN: "true"
+      OPSQL_LOG_FORMAT: json
+    secrets: [ops_password]
+
+secrets:
+  ops_password:
+    file: ./ops_password.secret # ignored by git

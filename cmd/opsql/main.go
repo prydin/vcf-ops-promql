@@ -26,7 +26,14 @@ import (
 	"github.com/prydin/ops-query/internal/storage"
 )
 
+// version is set when an image is built.
+var version = "dev"
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--version" {
+		fmt.Println("opsql", version)
+		return
+	}
 	cfg, err := config.Load(os.Args[1:], os.Getenv, os.Stderr)
 	if errors.Is(err, flag.ErrHelp) {
 		return
@@ -72,7 +79,7 @@ func run(cfg *config.Config) error {
 		defer cancel()
 		srv.Shutdown(c)
 	}()
-	log.Info("listening", "address", ln.Addr().String(), "tls", cfg.TLSCert != "", "lookback", cfg.Lookback)
+	log.Info("listening", "version", version, "address", ln.Addr().String(), "tls", cfg.TLSCert != "", "lookback", cfg.Lookback)
 	if cfg.TLSCert != "" {
 		err = srv.ServeTLS(ln, cfg.TLSCert, cfg.TLSKey)
 	} else {
