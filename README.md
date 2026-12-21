@@ -70,6 +70,9 @@ kinds there are, so a name that few resources have can be missing. It still work
 when typed in full. A metric name pattern also searches every name that Ops defines for the
 kind, but can miss an undefined one, such as `RingBuffer|eth3|pktsRxOk`, for the same reason.
 
+In the search box for metrics, `|` is part of the name, so you can type `cpu|usage`. Names that
+start with what you type come first.
+
 opsql remembers resources for 1 minute, and names and property values for up to 10 minutes.
 
 ## Test

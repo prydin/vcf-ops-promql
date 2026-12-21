@@ -31,7 +31,14 @@ func (a *API) labelValues(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(name, "U__") {
 		name = model.UnescapeName(name, model.ValueEncodingEscaping)
 	}
+	start := ""
+	if name == labels.MetricName {
+		for i := range sels {
+			sels[i], start = typedSearch(sels[i])
+		}
+	}
 	values, warn, err := a.Storage.LabelValues(r.Context(), name, sels)
+	startingFirst(values, start)
 	replyList(a, w, values, limit, warn, err)
 }
 
@@ -110,6 +117,7 @@ func (a *API) discoverParams(w http.ResponseWriter, r *http.Request) (sels [][]*
 		a.badParam(w, "match[]", err)
 		return nil, 0, false
 	}
+	a.Log.Info("discovery", "path", r.URL.Path, "match", r.Form["match[]"], "limit", limit)
 	return sels, limit, true
 }
 
