@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/prydin/ops-query/internal/ops"
 	"golang.org/x/term"
 )
 
@@ -109,7 +110,7 @@ func login(args []string) error {
 	if tok.Token == "" {
 		return fmt.Errorf("sign-in response held no token")
 	}
-	s := &Session{Host: *host, Insecure: *insecure, Token: tok.Token, Validity: tok.Validity,
+	s := &ops.Session{Host: *host, Insecure: *insecure, Token: tok.Token, Validity: tok.Validity,
 		ExpiresAt: tok.ExpiresAt, BasicAuth: map[string]int{}}
 
 	// Basic auth can only be checked here, while the password is in memory.
@@ -121,7 +122,7 @@ func login(args []string) error {
 		}
 		s.BasicAuth[p] = r.Status
 	}
-	if err := s.save(); err != nil {
+	if err := s.Save(); err != nil {
 		return err
 	}
 	fmt.Println("Signed in. Token expires", s.ExpiresAt)
@@ -145,7 +146,7 @@ func call(args []string) error {
 			return err
 		}
 	}
-	s, err := loadSession()
+	s, err := ops.LoadSession()
 	if err != nil {
 		return err
 	}
@@ -159,7 +160,7 @@ func call(args []string) error {
 }
 
 func logout() error {
-	s, err := loadSession()
+	s, err := ops.LoadSession()
 	if err != nil {
 		return err
 	}
@@ -167,7 +168,7 @@ func logout() error {
 	if err != nil {
 		return err
 	}
-	p, err := sessionPath()
+	p, err := ops.SessionPath()
 	if err != nil {
 		return err
 	}

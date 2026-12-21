@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/prydin/ops-query/internal/ops"
 )
 
 func TestLoginSavesTokenNotPassword(t *testing.T) {
@@ -34,14 +36,14 @@ func TestLoginSavesTokenNotPassword(t *testing.T) {
 	if err := login([]string{"--insecure", "--host", srv.URL, "--user", "u"}); err != nil {
 		t.Fatal(err)
 	}
-	s, err := loadSession()
+	s, err := ops.LoadSession()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if s.Token != "tok" || s.BasicAuth["/api/versions/current"] != 200 {
 		t.Fatalf("unexpected session: %+v", s)
 	}
-	p, _ := sessionPath()
+	p, _ := ops.SessionPath()
 	b, _ := os.ReadFile(p)
 	if strings.Contains(string(b), pw) {
 		t.Fatal("password was written to disk")

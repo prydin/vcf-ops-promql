@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/prydin/ops-query/internal/ops"
 )
 
 type set map[string]bool
@@ -294,7 +296,7 @@ func (r *runner) started() set {
 // run executes the resource query probes ("query"), the data probes ("data"),
 // the detail probes ("edge"), or, with an empty name, query and data.
 func run(which string) error {
-	s, err := loadSession()
+	s, err := ops.LoadSession()
 	if err != nil {
 		return err
 	}

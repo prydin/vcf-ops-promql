@@ -4,62 +4,15 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"crypto/tls"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/prydin/ops-query/internal/ops"
 )
-
-// Session is what login leaves on disk. It never holds the password.
-type Session struct {
-	Host      string         `json:"host"`
-	Insecure  bool           `json:"insecure"`
-	Token     string         `json:"token"`
-	Validity  int64          `json:"validity"`
-	ExpiresAt string         `json:"expiresAt"`
-	BasicAuth map[string]int `json:"basicAuth"` // path -> HTTP status with a Basic header only
-}
-
-func sessionPath() (string, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(home, ".opsql", "session.json"), nil
-}
-
-func loadSession() (*Session, error) {
-	p, err := sessionPath()
-	if err != nil {
-		return nil, err
-	}
-	b, err := os.ReadFile(p)
-	if err != nil {
-		return nil, fmt.Errorf("no session, run login first: %w", err)
-	}
-	var s Session
-	return &s, json.Unmarshal(b, &s)
-}
-
-func (s *Session) save() error {
-	p, err := sessionPath()
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
-		return err
-	}
-	b, err := json.MarshalIndent(s, "", "  ")
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(p, b, 0o600)
-}
 
 // Client talks to one Ops instance.
 type Client struct {
@@ -85,7 +38,7 @@ func newClient(host string, insecure bool, auth func(*http.Request)) *Client {
 	}
 }
 
-func sessionClient(s *Session) *Client {
+func sessionClient(s *ops.Session) *Client {
 	return newClient(s.Host, s.Insecure, func(r *http.Request) {
 		r.Header.Set("Authorization", "OpsToken "+s.Token)
 	})
