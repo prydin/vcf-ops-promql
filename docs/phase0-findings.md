@@ -111,6 +111,9 @@ never once a property, stat or health condition is added, not even `NOT_EQ`. The
 `/properties` still return old values. So adding a matcher can change which universe is
 searched.
 
+For deleted VMs `stats/query` still returns history, but `properties/latest/query` returns
+nothing, so bulk property matching cannot work on them.
+
 **Consequence:** always send `resourceState` explicitly. Default to `["STARTED"]`. Offer
 deleted resources as an opt-in, with all property matchers filtered client side.
 
