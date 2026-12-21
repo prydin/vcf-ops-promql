@@ -70,6 +70,8 @@ type plan struct {
 	Property []*labels.Matcher
 	// Nothing means that the matchers contradict each other.
 	Nothing bool
+	// Narrow means that a matcher says what kind of resource or which one.
+	Narrow bool
 	// Unstarted means that the selector asks for resources that are not started.
 	Unstarted bool
 }
@@ -110,6 +112,9 @@ func compile(ms []*labels.Matcher) (*plan, error) {
 			continue
 		}
 		p.Resource = append(p.Resource, m)
+		if m.Name != labelState && m.Name != labelHealth && (m.Type == labels.MatchEqual || m.Type == labels.MatchRegexp) && !m.Matches("") {
+			p.Narrow = true
+		}
 	}
 	if p.StatKey != "" && !matchAll(p.Name, func(string) string { return p.StatKey }) {
 		p.Nothing = true

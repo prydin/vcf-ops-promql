@@ -2,21 +2,28 @@ package ops
 
 import (
 	"bytes"
+	"cmp"
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
+
+	"golang.org/x/sync/errgroup"
 )
 
 const (
 	// MaxBatch is the most resource ids Ops accepts in one stats call.
 	MaxBatch = 1000
 	// pageSize is the largest page Ops returns.
-	pageSize = 10000
+	pageSize     = 10000
+	parallelPage = 1000
 )
 
 // Config configures a Client.
@@ -25,7 +32,7 @@ type Config struct {
 	Insecure    bool   // skip TLS certificate checks
 	Token       TokenSource
 	Concurrency int // requests in flight across all queries, default 8
-	BatchSize   int // resource ids per stats call, default and maximum MaxBatch
+	BatchSize   int // resource ids per stats call, default and at most MaxBatch
 }
 
 // Client is a read-only Ops API client.
@@ -65,6 +72,25 @@ func NewClient(c Config) *Client {
 	}
 }
 
+// group limits the parallel calls of one request to three quarters of all
+// slots, so that a big query does not hold up the others.
+func (c *Client) group(ctx context.Context) (*errgroup.Group, context.Context) {
+	g, ctx := errgroup.WithContext(ctx)
+	g.SetLimit(max(1, cap(c.slots)*3/4))
+	return g, ctx
+}
+
+// Account identifies the Ops login in use, so that cached data never crosses
+// over to another one. It does not reveal the token.
+func (c *Client) Account() (string, error) {
+	t, err := c.token()
+	if err != nil {
+		return "", err
+	}
+	h := sha256.Sum256([]byte(t))
+	return hex.EncodeToString(h[:8]), nil
+}
+
 // Error is an error response from Ops.
 type Error struct {
 	Status  int
@@ -101,6 +127,7 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, out a
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+	countCall(ctx)
 	req, err := http.NewRequestWithContext(ctx, method, c.base+path, bytes.NewReader(body))
 	if err != nil {
 		return err
@@ -205,29 +232,53 @@ func (c *Client) FirstResources(ctx context.Context, q ResourceQuery, n int) ([]
 }
 
 // QueryResources returns all resources that match q, or a TooManyError if
-// there are more than limit.
+// there are more than limit. Small pages in parallel are faster than a big one.
 func (c *Client) QueryResources(ctx context.Context, q ResourceQuery, limit int) ([]Resource, error) {
-	var all []Resource
-	seen := map[string]bool{}
-	for page := 0; ; page++ {
-		var r resourcePage
-		if err := c.post(ctx, fmt.Sprintf("/api/resources/query?page=%d&pageSize=%d", page, pageSize), q, &r); err != nil {
-			return nil, err
-		}
-		if r.PageInfo.Total > limit {
-			return nil, &TooManyError{Total: r.PageInfo.Total, Limit: limit}
-		}
-		for _, x := range r.Resources {
-			// The inventory can shift between two pages.
-			if !seen[x.ID] {
-				seen[x.ID] = true
-				all = append(all, x)
-			}
-		}
-		if len(r.Resources) == 0 || (page+1)*max(r.PageInfo.PageSize, 1) >= r.PageInfo.Total {
-			return all, nil
+	all, total, err := c.pages(ctx, q, limit, parallelPage)
+	if err == nil && len(all) < total {
+		// The inventory moved while the pages were read.
+		all, _, err = c.pages(ctx, q, limit, pageSize)
+	}
+	return all, err
+}
+
+func (c *Client) pages(ctx context.Context, q ResourceQuery, limit, size int) ([]Resource, int, error) {
+	read := func(ctx context.Context, page int) (r resourcePage, err error) {
+		err = c.post(ctx, fmt.Sprintf("/api/resources/query?page=%d&pageSize=%d", page, size), q, &r)
+		return r, err
+	}
+	first, err := read(ctx, 0)
+	if err != nil {
+		return nil, 0, err
+	}
+	total := first.PageInfo.Total
+	if total > limit {
+		return nil, total, &TooManyError{Total: total, Limit: limit}
+	}
+	// Ops may have used smaller pages than we asked for.
+	got := max(1, min(size, cmp.Or(first.PageInfo.PageSize, size)))
+	parts := make([][]Resource, max(1, (total+got-1)/got))
+	parts[0] = first.Resources
+	g, ctx := c.group(ctx)
+	for i := 1; i < len(parts); i++ {
+		g.Go(func() error {
+			r, err := read(ctx, i)
+			parts[i] = r.Resources
+			return err
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return nil, 0, err
+	}
+	seen := make(map[string]bool, total)
+	all := make([]Resource, 0, total)
+	for _, r := range slices.Concat(parts...) {
+		if !seen[r.ID] {
+			seen[r.ID] = true
+			all = append(all, r)
 		}
 	}
+	return all, total, nil
 }
 
 // LatestProperties returns the current property values by resource id and key.

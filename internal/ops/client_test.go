@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -47,7 +48,7 @@ func TestQueryResourcesReadsAllPages(t *testing.T) {
 	}
 }
 
-func TestRawStatsBatches(t *testing.T) {
+func TestStatsBatches(t *testing.T) {
 	var mu sync.Mutex
 	var sizes []int
 	c := serve(t, func(w http.ResponseWriter, r *http.Request) {
@@ -70,7 +71,7 @@ func TestRawStatsBatches(t *testing.T) {
 	for i := range 2500 {
 		ids = append(ids, fmt.Sprint(i))
 	}
-	got, err := c.RawStats(context.Background(), ids, []string{"k"}, time.UnixMilli(0), time.UnixMilli(9))
+	got, err := c.Stats(context.Background(), StatsQuery{IDs: ids, Keys: []string{"k"}, Begin: time.UnixMilli(0), End: time.UnixMilli(9)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,5 +88,64 @@ func TestErrors(t *testing.T) {
 	c := serve(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusUnauthorized) })
 	if _, err := c.QueryResources(context.Background(), ResourceQuery{}, 1); err == nil || !strings.Contains(err.Error(), "probe login") {
 		t.Errorf("got %v", err)
+	}
+}
+
+func TestStatsRollupAndSampleBatches(t *testing.T) {
+	var mu sync.Mutex
+	var bodies []map[string]any
+	c := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		var in map[string]any
+		json.NewDecoder(r.Body).Decode(&in)
+		mu.Lock()
+		bodies = append(bodies, in)
+		mu.Unlock()
+		fmt.Fprint(w, `{"values":[{"resourceId":"a","stat-list":{"stat":[{"timestamps":[1, 2],"statKey":{"key":"k"},"data":[ 1.5 , -2e3 ]},{"timestamps":[],"statKey":{"key":"none"},"data":[]}]}}]}`)
+	})
+	q := StatsQuery{IDs: make([]string, 1000), Keys: []string{"k"}, Begin: time.UnixMilli(0), End: time.UnixMilli(0).Add(7 * 24 * time.Hour)}
+	got, err := c.Stats(context.Background(), q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(bodies) != 9 { // 2,017 samples each, so 123 resources per call
+		t.Errorf("%d calls", len(bodies))
+	}
+	if !slices.Equal(got[0].Data, []float64{1.5, -2000}) || !slices.Equal(got[0].Timestamps, []int64{1, 2}) || len(got[1].Data) != 0 {
+		t.Errorf("got %+v", got[:2])
+	}
+	bodies = nil
+	q.Rollup, q.Bucket = "AVG", time.Hour
+	if _, err := c.Stats(context.Background(), q); err != nil {
+		t.Fatal(err)
+	}
+	if b := bodies[0]; len(bodies) != 1 || b["rollUpType"] != "AVG" || b["intervalType"] != "MINUTES" || b["intervalQuantifier"] != 60.0 {
+		t.Errorf("%d calls, first %v", len(bodies), bodies[0])
+	}
+	q.MaxSamples = 1
+	var tooMany *TooManySamplesError
+	if _, err := c.Stats(context.Background(), q); !errors.As(err, &tooMany) {
+		t.Errorf("got %v, want a TooManySamplesError", err)
+	}
+}
+
+// TestBigQueryLeavesRoom checks that one query never takes all slots.
+func TestBigQueryLeavesRoom(t *testing.T) {
+	var now, most atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := now.Add(1)
+		defer now.Add(-1)
+		for m := most.Load(); n > m && !most.CompareAndSwap(m, n); m = most.Load() {
+		}
+		time.Sleep(20 * time.Millisecond)
+		fmt.Fprint(w, `{"values":[]}`)
+	}))
+	defer srv.Close()
+	c := NewClient(Config{Host: srv.URL, Token: StaticToken("t"), Concurrency: 8, BatchSize: 1})
+	ctx, calls := CountCalls(context.Background())
+	if _, err := c.Stats(ctx, StatsQuery{IDs: make([]string, 30), Keys: []string{"k"}}); err != nil {
+		t.Fatal(err)
+	}
+	if most.Load() != 6 || calls.Load() != 30 {
+		t.Errorf("%d calls at once, %d in total", most.Load(), calls.Load())
 	}
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/prometheus/common/model"
 	"github.com/prometheus/prometheus/promql"
 	"github.com/prometheus/prometheus/promql/parser"
+	"github.com/prydin/ops-query/internal/ops"
 	"github.com/prydin/ops-query/internal/storage"
 )
 
@@ -144,7 +145,8 @@ func (a *API) run(w http.ResponseWriter, r *http.Request, prepare func(context.C
 		a.fail(w, http.StatusBadRequest, "bad_data", err)
 		return
 	}
-	ctx = storage.WithReferencedLabels(ctx, expr)
+	ctx = storage.WithQuery(ctx, expr)
+	ctx, calls := ops.CountCalls(ctx)
 	started := time.Now()
 	q, err := prepare(ctx, promql.NewPrometheusQueryOpts(false, lookback, nil))
 	if err != nil {
@@ -153,9 +155,13 @@ func (a *API) run(w http.ResponseWriter, r *http.Request, prepare func(context.C
 	}
 	defer q.Close()
 	res := q.Exec(ctx)
-	a.Log.Info("query", "query", r.FormValue("query"), "duration", time.Since(started), "err", res.Err)
+	w.Header().Set("X-Opsql-Ops-Calls", strconv.FormatInt(calls.Load(), 10))
+	a.Log.Info("query", "query", r.FormValue("query"), "duration", time.Since(started), "opsCalls", calls.Load(), "err", res.Err)
 	if res.Err != nil {
 		code, kind := classify(res.Err)
+		if kind == "timeout" {
+			res.Err = errors.New("the query took too long: shorten the time range, add matchers, or raise --timeout")
+		}
 		a.fail(w, code, kind, res.Err)
 		return
 	}

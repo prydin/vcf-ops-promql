@@ -59,7 +59,7 @@ type reply struct {
 	}
 }
 
-func ask(t *testing.T, base, path string, form url.Values) (int, reply) {
+func ask(t testing.TB, base, path string, form url.Values) (int, reply) {
 	t.Helper()
 	resp, err := http.PostForm(base+path, form)
 	if err != nil {
@@ -224,7 +224,7 @@ func TestErrorsAndEmpty(t *testing.T) {
 	if string(raw.Data) != `{"resultType":"vector","result":[]}` {
 		t.Errorf("empty result: %s", raw.Data)
 	}
-	if _, r := ask(t, srv.URL, "/api/v1/query", url.Values{"query": {`{"cpu|usage_average", state=~".+", "summary|version"="x"}`}}); len(r.Warnings) != 1 {
+	if _, r := ask(t, srv.URL, "/api/v1/query", url.Values{"query": {`{"cpu|usage_average", name=~".+", state=~".+", "summary|version"="x"}`}}); len(r.Warnings) != 1 {
 		t.Errorf("warnings %v", r.Warnings)
 	}
 }

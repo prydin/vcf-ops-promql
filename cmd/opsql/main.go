@@ -34,7 +34,11 @@ func run(log *slog.Logger) error {
 	timeout := flag.Duration("timeout", 2*time.Minute, "longest time for one query")
 	maxSamples := flag.Int("max-samples", 50_000_000, "most samples one query may hold in memory")
 	maxResources := flag.Int("max-resources", 5000, "most resources one selector may match")
-	concurrency := flag.Int("concurrency", 8, "requests to Ops in flight")
+	concurrency := flag.Int("concurrency", 8, "requests to Ops in flight, for all queries together")
+	batch := flag.Int("batch-size", ops.MaxBatch, "most resources in one stats request")
+	broad := flag.Bool("allow-broad", false, "allow queries without a matcher on resource_kind, adapter_kind, name or resource_id")
+	rollups := flag.Bool("rollups", true, "let Ops work out avg_over_time, min, max, sum and count_over_time where that gives the same result")
+	latest := flag.Bool("latest", false, "answer instant queries for now from the latest values")
 	flag.Parse()
 
 	// With OPS_TOKEN the saved session is not used at all.
@@ -55,7 +59,7 @@ func run(log *slog.Logger) error {
 		return errors.New("no Ops host: set --host or OPS_HOST")
 	}
 
-	client := ops.NewClient(ops.Config{Host: *host, Insecure: *insecure, Token: token, Concurrency: *concurrency})
+	client := ops.NewClient(ops.Config{Host: *host, Insecure: *insecure, Token: token, Concurrency: *concurrency, BatchSize: *batch})
 	p := parser.NewParser(parser.Options{})
 	a := &api.API{
 		Parser: p,
@@ -68,7 +72,7 @@ func run(log *slog.Logger) error {
 			EnableNegativeOffset: true,
 			Parser:               p,
 		}),
-		Storage: &storage.Queryable{Client: client, MaxResources: *maxResources},
+		Storage: &storage.Queryable{Client: client, MaxResources: *maxResources, MaxSamples: *maxSamples, AllowBroad: *broad, Rollups: *rollups, Latest: *latest},
 		Log:     log,
 		Now:     time.Now,
 	}

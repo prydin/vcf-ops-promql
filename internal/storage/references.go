@@ -8,12 +8,26 @@ import (
 	"github.com/prometheus/prometheus/promql/parser"
 )
 
-type referencedKey struct{}
+type queryKey struct{}
 
-// WithReferencedLabels makes Select attach the properties that the query
-// mentions as labels. Attaching every property would be slow and unreadable.
-func WithReferencedLabels(ctx context.Context, e parser.Expr) context.Context {
-	return context.WithValue(ctx, referencedKey{}, referencedLabels(e))
+// queryInfo is what Select needs to know about the whole query.
+type queryInfo struct {
+	labels   []string // that can affect the result
+	subquery bool     // the query has a subquery
+}
+
+// WithQuery tells Select about the query it is called for. Properties become
+// labels only if the query mentions them, because attaching every property
+// would be slow and unreadable.
+func WithQuery(ctx context.Context, e parser.Expr) context.Context {
+	info := queryInfo{labels: referencedLabels(e)}
+	parser.Inspect(e, func(n parser.Node, _ []parser.Node) error {
+		if _, ok := n.(*parser.SubqueryExpr); ok {
+			info.subquery = true
+		}
+		return nil
+	})
+	return context.WithValue(ctx, queryKey{}, info)
 }
 
 // referencedLabels returns the names of all labels that can affect the result.

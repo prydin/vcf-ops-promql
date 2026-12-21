@@ -6,11 +6,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/prometheus/prometheus/model/histogram"
 	"github.com/prometheus/prometheus/model/labels"
 	promstorage "github.com/prometheus/prometheus/storage"
-	"github.com/prometheus/prometheus/tsdb/chunkenc"
-	"github.com/prometheus/prometheus/tsdb/chunks"
 	"github.com/prometheus/prometheus/util/annotations"
 	"github.com/prydin/ops-query/internal/ops"
 )
@@ -19,16 +16,28 @@ import (
 // Queryable instead.
 var errNoLabels = errors.New("label discovery is not available here")
 
+var errBroad = errors.New(`the selector would search every resource in Ops: add a matcher such as resource_kind="VirtualMachine", or one on adapter_kind, name or resource_id`)
+
 // Queryable reads series from Ops.
 type Queryable struct {
 	Client *ops.Client
 	// MaxResources limits how many resources one selector may match.
 	MaxResources int
+	// MaxSamples limits how many samples one selector may read. 0 is no limit.
+	MaxSamples int
+	// AllowBroad allows queries without any matcher on what the resource is.
+	AllowBroad bool
+	// Rollups lets Ops work out avg_over_time and similar functions.
+	Rollups bool
+	// Latest answers instant queries for the current time with the latest value
+	// of each stat instead of the samples of the last few minutes.
+	Latest bool
 
-	resources cache[found]
-	collected cache[[]string]
-	props     cache[[]string]
-	defined   cache[[]ops.StatKeyInfo]
+	resources  cache[found]
+	collected  cache[[]string]
+	props      cache[[]string]
+	properties cache[map[string]map[string]string]
+	defined    cache[[]ops.StatKeyInfo]
 }
 
 // Querier implements storage.Queryable.
@@ -51,24 +60,30 @@ func (q *querier) LabelNames(context.Context, *promstorage.LabelHints, ...*label
 	return nil, nil, errNoLabels
 }
 
-// Select always returns sorted series.
+// Select always returns sorted series. It reads them in the background, because
+// the engine calls it for one selector after the other.
 func (q *querier) Select(ctx context.Context, _ bool, hints *promstorage.SelectHints, ms ...*labels.Matcher) promstorage.SeriesSet {
-	begin, end := q.mint, q.maxt
-	if hints != nil {
-		begin, end = hints.Start, hints.End
+	if hints == nil {
+		hints = &promstorage.SelectHints{Start: q.mint, End: q.maxt}
 	}
-	set := &seriesSet{}
-	set.series, set.err = q.q.fetch(ctx, begin, end, ms, &set.warnings)
+	set := &seriesSet{done: make(chan struct{})}
+	go func() {
+		defer close(set.done)
+		set.series, set.err = q.q.fetch(ctx, hints, ms, &set.warnings)
+	}()
 	return set
 }
 
-func (q *Queryable) fetch(ctx context.Context, begin, end int64, ms []*labels.Matcher, warn *annotations.Annotations) ([]promstorage.Series, error) {
+func (q *Queryable) fetch(ctx context.Context, h *promstorage.SelectHints, ms []*labels.Matcher, warn *annotations.Annotations) ([]*series, error) {
 	p, err := compile(ms)
 	if err != nil || p.Nothing {
 		return nil, err
 	}
-	referenced, _ := ctx.Value(referencedKey{}).([]string)
-	targets, err := q.resolve(ctx, p, referenced, false, warn)
+	if !p.Narrow && !q.AllowBroad {
+		return nil, errBroad
+	}
+	info, _ := ctx.Value(queryKey{}).(queryInfo)
+	targets, err := q.resolve(ctx, p, info.labels, false, warn)
 	if err != nil || len(targets) == 0 {
 		return nil, err
 	}
@@ -76,18 +91,46 @@ func (q *Queryable) fetch(ctx context.Context, begin, end int64, ms []*labels.Ma
 	if err != nil || len(keys) == 0 {
 		return nil, err
 	}
-	stats, err := q.Client.RawStats(ctx, ids(targets), keys, time.UnixMilli(begin), time.UnixMilli(end))
+	stats, err := q.stats(ctx, h, info, ids(targets), keys)
 	if err != nil {
 		return nil, err
 	}
-	var out []promstorage.Series
+	var out []*series
 	for _, s := range identify(p, targets, keys, stats, warn) {
-		if smp := samples(s.stat, begin, end); len(smp) > 0 {
-			out = append(out, promstorage.NewListSeries(s.labels, smp))
+		if x := newSeries(s.labels, s.stat, h.Start, h.End); len(x.ts) > 0 {
+			out = append(out, x)
 		}
 	}
-	slices.SortFunc(out, func(a, b promstorage.Series) int { return labels.Compare(a.Labels(), b.Labels()) })
+	slices.SortFunc(out, func(a, b *series) int { return labels.Compare(a.labels, b.labels) })
 	return out, nil
+}
+
+// latestWithin is how close to now an instant query must be to use the latest
+// values.
+const latestWithin = time.Minute
+
+// stats reads what the engine needs in the cheapest way that gives the same
+// result.
+func (q *Queryable) stats(ctx context.Context, h *promstorage.SelectHints, info queryInfo, ids, keys []string) ([]ops.Stat, error) {
+	raw := ops.StatsQuery{IDs: ids, Keys: keys, Begin: time.UnixMilli(h.Start), End: time.UnixMilli(h.End), MaxSamples: q.MaxSamples}
+	if r := planRollup(h); r != nil && q.Rollups && !info.subquery {
+		rolled := raw
+		rolled.Begin, rolled.End = time.UnixMilli(r.first), time.UnixMilli(r.last-1)
+		rolled.Rollup, rolled.Bucket = r.kind, time.Duration(r.bucket)*time.Millisecond
+		stats, err := q.Client.Stats(ctx, rolled)
+		if err != nil || r.apply(stats) {
+			return stats, err
+		}
+	}
+	// Step is 0 for instant queries.
+	if q.Latest && h.Range == 0 && h.Step == 0 && !info.subquery && time.Since(raw.End) < latestWithin {
+		stats, err := q.Client.LatestStats(ctx, ids, keys)
+		// A sample after the end may hide the one that counts.
+		if err != nil || !slices.ContainsFunc(stats, func(s ops.Stat) bool { return slices.Max(append(s.Timestamps, 0)) > h.End }) {
+			return stats, err
+		}
+	}
+	return q.Client.Stats(ctx, raw)
 }
 
 // stateLabel folds the states a resource has in its adapter instances into one.
@@ -110,47 +153,29 @@ func stateLabel(r ops.Resource) string {
 	return first
 }
 
-// samples returns the samples in range, in strictly increasing time order as
-// the engine requires.
-func samples(s ops.Stat, begin, end int64) []chunks.Sample {
-	out := make([]chunks.Sample, 0, len(s.Data))
-	for i, t := range s.Timestamps {
-		if t >= begin && t <= end {
-			out = append(out, sample{t, s.Data[i]})
-		}
-	}
-	slices.SortStableFunc(out, func(a, b chunks.Sample) int { return int(a.T() - b.T()) })
-	return slices.CompactFunc(out, func(a, b chunks.Sample) bool { return a.T() == b.T() })
-}
-
+// seriesSet waits for the series when they are first needed.
 type seriesSet struct {
-	series   []promstorage.Series
+	done     chan struct{}
+	series   []*series
 	i        int
 	err      error
 	warnings annotations.Annotations
 }
 
 func (s *seriesSet) Next() bool {
+	<-s.done
 	if s.err != nil || s.i >= len(s.series) {
 		return false
 	}
 	s.i++
 	return true
 }
-func (s *seriesSet) At() promstorage.Series            { return s.series[s.i-1] }
-func (s *seriesSet) Err() error                        { return s.err }
-func (s *seriesSet) Warnings() annotations.Annotations { return s.warnings }
-
-// sample is a float sample.
-type sample struct {
-	t int64
-	f float64
+func (s *seriesSet) At() promstorage.Series { return s.series[s.i-1] }
+func (s *seriesSet) Err() error {
+	<-s.done
+	return s.err
 }
-
-func (s sample) T() int64                      { return s.t }
-func (s sample) ST() int64                     { return 0 }
-func (s sample) F() float64                    { return s.f }
-func (s sample) H() *histogram.Histogram       { return nil }
-func (s sample) FH() *histogram.FloatHistogram { return nil }
-func (s sample) Type() chunkenc.ValueType      { return chunkenc.ValFloat }
-func (s sample) Copy() chunks.Sample           { return s }
+func (s *seriesSet) Warnings() annotations.Annotations {
+	<-s.done
+	return s.warnings
+}

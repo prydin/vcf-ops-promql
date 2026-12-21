@@ -32,7 +32,11 @@ type group struct {
 }
 
 // sampled groups the targets and calls load with a few ids of each group.
-func sampled(ctx context.Context, c *cache[[]string], targets []target, load func(context.Context, []string) ([]string, error)) ([]group, error) {
+func (q *Queryable) sampled(ctx context.Context, c *cache[[]string], targets []target, load func(context.Context, []string) ([]string, error)) ([]group, error) {
+	account, err := q.Client.Account()
+	if err != nil {
+		return nil, err
+	}
 	var groups []group
 	if len(targets) <= exactResources {
 		for _, t := range targets {
@@ -50,7 +54,7 @@ func sampled(ctx context.Context, c *cache[[]string], targets []target, load fun
 		slices.Sort(sample)
 		sample = sample[:min(perKind, len(sample))]
 		g.Go(func() (err error) {
-			groups[i].keys, err = c.get(ctx, strings.Join(sample, ","), keyTTL, func(ctx context.Context) ([]string, error) {
+			groups[i].keys, err = c.get(ctx, account+strings.Join(sample, ","), keyTTL, func(ctx context.Context) ([]string, error) {
 				return load(ctx, sample)
 			})
 			return err
@@ -61,7 +65,7 @@ func sampled(ctx context.Context, c *cache[[]string], targets []target, load fun
 
 // collectedKeys returns full stat keys that have data.
 func (q *Queryable) collectedKeys(ctx context.Context, targets []target) ([]group, error) {
-	return sampled(ctx, &q.collected, targets, func(ctx context.Context, ids []string) ([]string, error) {
+	return q.sampled(ctx, &q.collected, targets, func(ctx context.Context, ids []string) ([]string, error) {
 		stats, err := q.Client.LatestStats(ctx, ids, nil)
 		if err != nil {
 			return nil, err
@@ -142,7 +146,7 @@ func (q *Queryable) LabelNames(ctx context.Context, sels [][]*labels.Matcher) ([
 		for _, n := range ownLabels {
 			names[n] = true
 		}
-		groups, err := sampled(ctx, &q.props, targets, q.Client.PropertyKeys)
+		groups, err := q.sampled(ctx, &q.props, targets, q.Client.PropertyKeys)
 		if err != nil {
 			return err
 		}
@@ -186,7 +190,7 @@ func (q *Queryable) LabelValues(ctx context.Context, name string, sels [][]*labe
 				maps.Copy(values, names)
 			}
 		case isProperty(name):
-			props, err := q.Client.LatestProperties(ctx, ids(targets), []string{name})
+			props, err := q.latestProperties(ctx, ids(targets), []string{name})
 			if err != nil {
 				return err
 			}

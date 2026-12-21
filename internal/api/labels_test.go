@@ -122,7 +122,7 @@ func TestMatchersOnVMs(t *testing.T) {
 
 func TestDeletedWithPropertiesWarns(t *testing.T) {
 	srv, _ := newTestAPI(t)
-	got, r := instant(t, srv.URL, `count by ("summary|parentCluster") ({"cpu|usage_average", state="deleted"})`, "summary|parentCluster")
+	got, r := instant(t, srv.URL, `count by ("summary|parentCluster") ({"cpu|usage_average", resource_kind="VirtualMachine", state="deleted"})`, "summary|parentCluster")
 	if len(r.Warnings) != 1 || len(got) > 1 {
 		t.Errorf("got %v, warnings %v", got, r.Warnings)
 	}

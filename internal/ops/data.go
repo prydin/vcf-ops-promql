@@ -1,16 +1,16 @@
 package ops
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"net/url"
 	"slices"
 	"strconv"
-	"strings"
+	"sync/atomic"
 	"time"
-
-	"golang.org/x/sync/errgroup"
 )
 
 // PropertyKeys returns every property key that any of the resources has.
@@ -65,12 +65,50 @@ type Stat struct {
 	Data       []float64
 }
 
-// number is a sample. Ops writes infinity as the text "Infinity".
-type number float64
+// floats and ints parse arrays of samples themselves. For millions of samples
+// encoding/json would take most of the time of a query.
+type (
+	floats []float64
+	ints   []int64
+)
 
-func (n *number) UnmarshalJSON(b []byte) error {
-	f, err := strconv.ParseFloat(strings.Trim(string(b), `"`), 64)
-	*n = number(f)
+func parseArray[T any](b []byte, parse func(string) (T, error)) ([]T, error) {
+	b = bytes.TrimSpace(b)
+	if string(b) == "null" {
+		return nil, nil
+	}
+	if len(b) < 2 || b[0] != '[' {
+		return nil, errors.New("not an array")
+	}
+	b = b[1 : len(b)-1]
+	if len(bytes.TrimSpace(b)) == 0 {
+		return []T{}, nil
+	}
+	out := make([]T, 0, bytes.Count(b, []byte{','})+1)
+	for len(b) > 0 {
+		item := b
+		if i := bytes.IndexByte(b, ','); i >= 0 {
+			item, b = b[:i], b[i+1:]
+		} else {
+			b = nil
+		}
+		// Ops writes infinity as the text "Infinity".
+		v, err := parse(string(bytes.Trim(item, "\" \t\r\n")))
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, nil
+}
+
+func (f *floats) UnmarshalJSON(b []byte) (err error) {
+	*f, err = parseArray(b, func(s string) (float64, error) { return strconv.ParseFloat(s, 64) })
+	return err
+}
+
+func (n *ints) UnmarshalJSON(b []byte) (err error) {
+	*n, err = parseArray(b, func(s string) (int64, error) { return strconv.ParseInt(s, 10, 64) })
 	return err
 }
 
@@ -79,25 +117,41 @@ type statResponse struct {
 		ID   string `json:"resourceId"`
 		List struct {
 			Stat []struct {
-				Timestamps []int64 `json:"timestamps"`
+				Timestamps ints `json:"timestamps"`
 				Key        struct {
 					Key string `json:"key"`
 				} `json:"statKey"`
-				Data   []number `json:"data"`
+				Data   floats   `json:"data"`
 				Values []string `json:"values"` // instead of data when the stat is text
 			} `json:"stat"`
 		} `json:"stat-list"`
 	} `json:"values"`
 }
 
-// seriesPerCall keeps responses to calls with many keys at a sensible size.
-const seriesPerCall = 5000
+// SampleInterval is how often Ops collects, unless it is set up differently.
+const SampleInterval = 5 * time.Minute
 
-// stats runs one call per batch of ids and joins the results.
-func (c *Client) stats(ctx context.Context, path string, ids []string, keys int, body func(ids []string) any) ([]Stat, error) {
-	batch := min(c.batch, max(1, seriesPerCall/max(1, keys)))
+const (
+	// seriesPerCall and samplesPerCall keep responses at a sensible size, and
+	// let large queries run in parallel.
+	seriesPerCall  = 5000
+	samplesPerCall = 250_000
+)
+
+// TooManySamplesError says that a request returned more samples than allowed.
+type TooManySamplesError struct{ Limit int }
+
+func (e *TooManySamplesError) Error() string {
+	return fmt.Sprintf("the selector reads more than %d samples from Ops: shorten the time range, add matchers, or use avg_over_time or a similar function with a range equal to the step", e.Limit)
+}
+
+// stats runs one call per batch of ids and joins the results. perID is the
+// expected number of samples of one resource, and limit the most in total.
+func (c *Client) stats(ctx context.Context, path string, ids []string, keys, perID, limit int, body func(ids []string) any) ([]Stat, error) {
+	batch := max(1, min(c.batch, seriesPerCall/max(1, keys), samplesPerCall/max(1, perID)))
 	parts := make([][]Stat, (len(ids)+batch-1)/batch)
-	g, ctx := errgroup.WithContext(ctx)
+	var total atomic.Int64
+	g, ctx := c.group(ctx)
 	for i := range parts {
 		g.Go(func() error {
 			var r statResponse
@@ -112,11 +166,10 @@ func (c *Client) stats(ctx context.Context, path string, ids []string, keys int,
 					if len(s.Timestamps) != len(s.Data) {
 						return fmt.Errorf("Ops returned %d timestamps for %d samples of %s", len(s.Timestamps), len(s.Data), s.Key.Key)
 					}
-					data := make([]float64, len(s.Data))
-					for j, d := range s.Data {
-						data[j] = float64(d)
+					if n := total.Add(int64(len(s.Data))); limit > 0 && n > int64(limit) {
+						return &TooManySamplesError{Limit: limit}
 					}
-					parts[i] = append(parts[i], Stat{ResourceID: v.ID, Key: s.Key.Key, Timestamps: s.Timestamps, Data: data})
+					parts[i] = append(parts[i], Stat{ResourceID: v.ID, Key: s.Key.Key, Timestamps: s.Timestamps, Data: s.Data})
 				}
 			}
 			return nil
@@ -128,17 +181,43 @@ func (c *Client) stats(ctx context.Context, path string, ids []string, keys int,
 	return slices.Concat(parts...), nil
 }
 
-// RawStats returns the raw samples of the stat keys. Asking for a key without
-// its instance returns the plain key and every instance, each with its full key.
-func (c *Client) RawStats(ctx context.Context, ids, keys []string, begin, end time.Time) ([]Stat, error) {
-	return c.stats(ctx, "/api/resources/stats/query", ids, len(keys), func(ids []string) any {
-		// No roll-up fields: rollUpType NONE without an interval is an error.
-		return struct {
-			IDs   []string `json:"resourceId"`
-			Keys  []string `json:"statKey"`
-			Begin int64    `json:"begin"`
-			End   int64    `json:"end"`
-		}{ids, keys, begin.UnixMilli(), end.UnixMilli()}
+// StatsQuery asks for the samples of some resources from Begin to End.
+type StatsQuery struct {
+	IDs, Keys  []string
+	Begin, End time.Time
+	// Rollup is AVG, MIN, MAX, SUM or COUNT to get one value per Bucket, or
+	// empty to get the raw samples. Buckets start at Begin, which must be on a
+	// whole minute, and are stamped with their last millisecond.
+	Rollup string
+	Bucket time.Duration
+	// MaxSamples fails the query if there are more. 0 means no limit.
+	MaxSamples int
+}
+
+// Stats returns samples. Asking for a key without its instance returns the
+// plain key and every instance, each with its full key.
+func (c *Client) Stats(ctx context.Context, q StatsQuery) ([]Stat, error) {
+	type request struct {
+		IDs      []string `json:"resourceId"`
+		Keys     []string `json:"statKey"`
+		Begin    int64    `json:"begin"`
+		End      int64    `json:"end"`
+		Rollup   string   `json:"rollUpType,omitempty"`
+		Interval string   `json:"intervalType,omitempty"`
+		Quantity int64    `json:"intervalQuantifier,omitempty"`
+	}
+	r := request{Keys: q.Keys, Begin: q.Begin.UnixMilli(), End: q.End.UnixMilli()}
+	every := SampleInterval
+	if q.Rollup != "" {
+		// 60 MINUTES start at Begin, unlike 1 HOURS, which follow the clock.
+		r.Rollup, r.Interval, r.Quantity = q.Rollup, "MINUTES", int64(q.Bucket/time.Minute)
+		every = q.Bucket
+	}
+	perID := len(q.Keys) * (int(q.End.Sub(q.Begin)/every) + 1)
+	return c.stats(ctx, "/api/resources/stats/query", q.IDs, len(q.Keys), perID, q.MaxSamples, func(ids []string) any {
+		r := r
+		r.IDs = ids
+		return r
 	})
 }
 
@@ -153,7 +232,7 @@ func (c *Client) LatestStats(ctx context.Context, ids, keys []string) ([]Stat, e
 	if n == 0 {
 		n = allKeys
 	}
-	return c.stats(ctx, "/api/resources/stats/latest/query", ids, n, func(ids []string) any {
+	return c.stats(ctx, "/api/resources/stats/latest/query", ids, n, n, 0, func(ids []string) any {
 		return struct {
 			IDs  []string `json:"resourceId"`
 			Keys []string `json:"statKey,omitempty"`
